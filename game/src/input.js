@@ -4,6 +4,20 @@ export function bindInputController(rootEl, controller) {
   let dragCardUid = null;
   let dragStartY = 0;
 
+  rootEl.addEventListener('pointerover', (ev) => {
+    const cardBtn = ev.target.closest('.hand-fan .game-card');
+    if (cardBtn) {
+      controller.setHoveredCard(cardBtn.dataset.cardUid);
+    }
+  });
+
+  rootEl.addEventListener('pointerout', (ev) => {
+    const cardBtn = ev.target.closest('.hand-fan .game-card');
+    if (cardBtn && !cardBtn.contains(ev.relatedTarget)) {
+      controller.setHoveredCard(null);
+    }
+  });
+
   rootEl.addEventListener('pointerdown', (ev) => {
     const cardBtn = ev.target.closest('.hand-fan .game-card');
     if (cardBtn) {

@@ -1,7 +1,7 @@
 // Full DOM + SVG renderer for Combat, Map, Draft, Forge, Merchant, Deck Modal, and Run Summary.
 
 import { renderCardArtSvg } from './cards.js';
-import { getCardEffectiveCost } from './combat.js';
+import { computeCardPreview, getCardEffectiveCost } from './combat.js';
 import { renderEnemySvg, renderPlayerSvg } from './enemies.js';
 import { NODE_META, getReachableNodeIds } from './map.js';
 import { getRelicById, renderRelicSvg } from './relics.js';
@@ -86,10 +86,12 @@ function formatIntentBadge(enemy, playerBlock) {
 }
 
 export function renderCardHtml(card, opts = {}) {
-  const { playable = false, effectiveCost = card.cost, index = null, clickable = false, badge = '' } = opts;
+  const { playable = false, effectiveCost = card.cost, index = null, clickable = false, badge = '', hovered = false, showRarity = false } = opts;
   const typeClass = `card-type-${card.type.toLowerCase()}`;
+  const rarityClass = `card-rarity-${(card.rarity || 'common').toLowerCase()}`;
   const stateClass = playable ? 'card-playable' : clickable ? 'card-selectable' : 'card-dim';
   const upClass = card.upgraded ? 'card-upgraded' : '';
+  const hoverClass = hovered ? 'card-hovered-active' : '';
   const discounted = effectiveCost < card.cost ? 'cost-discounted' : '';
   const descLines = escapeHtml(card.desc).replaceAll('\n', '<br>');
   const tags = (card.tags || [])
@@ -97,10 +99,11 @@ export function renderCardHtml(card, opts = {}) {
     .map((t) => `<span class="kw-tag kw-${t.toLowerCase()}">${escapeHtml(t)}</span>`)
     .join('');
 
-  return `<button class="game-card ${typeClass} ${stateClass} ${upClass}" data-card-uid="${card.uid}" ${index !== null ? `data-hand-index="${index}"` : ''}>
+  return `<button class="game-card ${typeClass} ${rarityClass} ${stateClass} ${upClass} ${hoverClass}" data-card-uid="${card.uid}" ${index !== null ? `data-hand-index="${index}"` : ''}>
     <div class="card-cost ${discounted}">${effectiveCost}</div>
     ${index !== null ? `<div class="card-hotkey">${index + 1}</div>` : ''}
     ${badge ? `<div class="card-price-tag">${escapeHtml(badge)}</div>` : ''}
+    ${showRarity ? `<div class="card-rarity-gem rarity-${(card.rarity || 'common').toLowerCase()}">${escapeHtml((card.rarity || 'Common').toUpperCase())}</div>` : ''}
     <div class="card-title">${escapeHtml(card.name)}</div>
     <div class="card-art-frame">${renderCardArtSvg(card.art, card.type)}</div>
     <div class="card-tags-row">
@@ -114,7 +117,6 @@ export function renderCardHtml(card, opts = {}) {
 export function renderGame(rootEl, state) {
   const { run, screen, combat, draft, forge, shop, modal } = state;
 
-  // Labeled Vault Route Mini-Map (always readable even on shrunk contact sheets)
   const routeSlots = [
     { idx: 0, icon: '⚔', label: 'Start' },
     { idx: 1, icon: '💎', label: 'Shop' },
@@ -177,7 +179,6 @@ export function renderGame(rootEl, state) {
     </div>
   </header>`;
 
-  // Visible Relic Synergy Strip + Resonance Combo Meter
   const relicPillsHtml = run.relics
     .map((id) => {
       const r = getRelicById(id);
@@ -214,7 +215,7 @@ export function renderGame(rootEl, state) {
   let bodyHtml = '';
 
   if (screen === 'combat' && combat) {
-    bodyHtml = renderCombatScreen(run, combat);
+    bodyHtml = renderCombatScreen(run, combat, state.hoveredCardUid);
   } else if (screen === 'map') {
     bodyHtml = renderMapScreen(run);
   } else if (screen === 'draft' && draft) {
@@ -233,9 +234,83 @@ export function renderGame(rootEl, state) {
   }
 
   rootEl.innerHTML = `<div class="app-shell">${topHud}${subBar}<main class="main-stage">${bodyHtml}</main>${modalHtml}</div>`;
+  updateTargetingOverlay(rootEl, state);
 }
 
-function renderCombatScreen(run, combat) {
+export function updateTargetingOverlay(rootEl, state) {
+  const svgEl = rootEl.querySelector('#targeting-layer');
+  if (!svgEl) return;
+  const { run, combat, hoveredCardUid } = state;
+  if (!combat || combat.phase !== 'player' || !hoveredCardUid) {
+    svgEl.innerHTML = '';
+    return;
+  }
+
+  const card = combat.hand.find((c) => c.uid === hoveredCardUid);
+  if (!card || card.target === 'self') {
+    svgEl.innerHTML = '';
+    return;
+  }
+  const cost = getCardEffectiveCost(card, combat);
+  if (combat.energy < cost) {
+    svgEl.innerHTML = '';
+    return;
+  }
+
+  const cardEl = rootEl.querySelector(`.hand-fan .game-card[data-card-uid="${hoveredCardUid}"]`);
+  const targetUid = combat.selectedTargetUid;
+  const targetEl = targetUid
+    ? rootEl.querySelector(`.enemy-slot[data-enemy-uid="${targetUid}"] .enemy-sprite-wrap`)
+    : null;
+  if (!cardEl || !targetEl) {
+    svgEl.innerHTML = '';
+    return;
+  }
+
+  const stageRect = rootEl.querySelector('.main-stage').getBoundingClientRect();
+  const cRect = cardEl.getBoundingClientRect();
+  const tRect = targetEl.getBoundingClientRect();
+
+  const x1 = cRect.left + cRect.width / 2 - stageRect.left;
+  const y1 = cRect.top + 8 - stageRect.top;
+  const x2 = tRect.left + tRect.width / 2 - stageRect.left;
+  const y2 = tRect.top + tRect.height * 0.45 - stageRect.top;
+
+  const cx = (x1 + x2) * 0.5 - 40;
+  const cy = Math.min(y1, y2) - 115;
+
+  const targetObj = combat.enemies.find((e) => e.uid === targetUid);
+  const preview = computeCardPreview(card, targetObj, run, combat);
+  const badgeText = preview ? preview.text : '';
+  const badgeColor = preview && preview.lethal ? '#ff3b3b' : '#ffb443';
+
+  svgEl.innerHTML = `
+    <defs>
+      <linearGradient id="aimGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#38e4ff"/>
+        <stop offset="55%" stop-color="#f5d27a"/>
+        <stop offset="100%" stop-color="#ff5a4f"/>
+      </linearGradient>
+      <filter id="aimGlow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <path d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}" fill="none" stroke="url(#aimGrad)" stroke-width="6" stroke-dasharray="12 8" stroke-linecap="round" filter="url(#aimGlow)" class="aim-dash"/>
+    <circle cx="${x2}" cy="${y2}" r="14" fill="rgba(255,90,79,0.22)" stroke="#ff6b4a" stroke-width="2.5"/>
+    <circle cx="${x2}" cy="${y2}" r="5" fill="#fff"/>
+    ${
+      badgeText
+        ? `<g transform="translate(${x2}, ${y2 - 38})">
+            <rect x="-86" y="-14" width="172" height="24" rx="12" fill="rgba(18,12,20,0.94)" stroke="${badgeColor}" stroke-width="1.8"/>
+            <text x="0" y="2" text-anchor="middle" fill="#fff4d6" font-size="11.5" font-weight="900">${escapeHtml(badgeText)}</text>
+          </g>`
+        : ''
+    }
+  `;
+}
+
+function renderCombatScreen(run, combat, hoveredCardUid) {
   const playerPopups = combat.popups.filter((p) => p.targetUid === 'player');
   const enemyCards = combat.enemies
     .map((enemy) => {
@@ -302,7 +377,7 @@ function renderCombatScreen(run, combat) {
       const cost = getCardEffectiveCost(card, combat);
       const playable = combat.phase === 'player' && combat.energy >= cost;
       return `<div class="hand-slot" style="--idx:${i};--total:${combat.hand.length}">
-        ${renderCardHtml(card, { playable, effectiveCost: cost, index: i })}
+        ${renderCardHtml(card, { playable, effectiveCost: cost, index: i, hovered: card.uid === hoveredCardUid })}
       </div>`;
     })
     .join('');
@@ -313,23 +388,53 @@ function renderCombatScreen(run, combat) {
     <div class="arena-backdrop">
       <svg class="arena-arch-bg" viewBox="0 0 1280 390" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <radialGradient id="vaultLantern" cx="50%" cy="45%" r="55%">
-            <stop offset="0%" stop-color="rgba(212,168,79,0.16)"/>
+          <radialGradient id="roseAmberGlow" cx="50%" cy="28%" r="48%">
+            <stop offset="0%" stop-color="rgba(255,168,76,0.34)"/>
+            <stop offset="45%" stop-color="rgba(204,64,74,0.16)"/>
             <stop offset="100%" stop-color="rgba(12,15,24,0)"/>
           </radialGradient>
+          <linearGradient id="cathedralSunbeam" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="rgba(245,200,110,0.16)"/>
+            <stop offset="100%" stop-color="rgba(245,200,110,0)"/>
+          </linearGradient>
+          <radialGradient id="candleLeft" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(56,228,255,0.22)"/>
+            <stop offset="100%" stop-color="rgba(56,228,255,0)"/>
+          </radialGradient>
+          <radialGradient id="candleRight" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(255,112,67,0.24)"/>
+            <stop offset="100%" stop-color="rgba(255,112,67,0)"/>
+          </radialGradient>
         </defs>
-        <rect width="1280" height="390" fill="url(#vaultLantern)"/>
-        <!-- Gothic Archive Pillars & Arches -->
-        <path d="M120 390V120Q220 20 320 120V390M440 390V90Q640 -10 840 90V390M960 390V120Q1060 20 1160 120V390" fill="none" stroke="rgba(212,168,79,0.14)" stroke-width="2.5"/>
-        <!-- Giant Clockwork Astrolabe -->
-        <circle cx="640" cy="185" r="148" fill="none" stroke="rgba(212,168,79,0.16)" stroke-width="3" stroke-dasharray="12 8"/>
-        <circle cx="640" cy="185" r="112" fill="none" stroke="rgba(56,228,255,0.12)" stroke-width="2" stroke-dasharray="5 6"/>
-        <circle cx="640" cy="185" r="68" fill="none" stroke="rgba(212,168,79,0.14)" stroke-width="2"/>
-        <!-- Vault Stone Floor Pedestal Arc -->
-        <path d="M70 355 Q640 295 1210 355" fill="none" stroke="rgba(212,168,79,0.28)" stroke-width="2.5"/>
-        <ellipse cx="235" cy="340" rx="115" ry="18" fill="rgba(56,228,255,0.06)" stroke="rgba(56,228,255,0.2)" stroke-width="1.5"/>
-        <ellipse cx="940" cy="340" rx="220" ry="22" fill="rgba(255,99,85,0.06)" stroke="rgba(255,99,85,0.2)" stroke-width="1.5"/>
+        <rect width="1280" height="390" fill="url(#roseAmberGlow)"/>
+        <!-- Cathedral Light Cone from Rose Window -->
+        <polygon points="520,20 760,20 960,380 320,380" fill="url(#cathedralSunbeam)"/>
+        <!-- Gothic Stone Pillars & Pointed Vault Arches -->
+        <path d="M90 390V115Q210 10 330 115V390M430 390V85Q640 -25 850 85V390M950 390V115Q1070 10 1190 115V390" fill="none" stroke="rgba(224,178,92,0.24)" stroke-width="3"/>
+        <path d="M120 390V130Q210 45 300 130V390M980 390V130Q1070 45 1160 130V390" fill="none" stroke="rgba(224,178,92,0.14)" stroke-width="1.8"/>
+        <!-- Stained-Glass Rose Window -->
+        <g transform="translate(640, 118)">
+          <circle r="92" fill="rgba(28,18,28,0.68)" stroke="rgba(245,210,122,0.45)" stroke-width="3"/>
+          <circle r="76" fill="rgba(180,58,64,0.18)" stroke="rgba(245,180,90,0.38)" stroke-width="2" stroke-dasharray="10 6"/>
+          <circle r="52" fill="rgba(245,184,80,0.2)" stroke="rgba(56,228,255,0.34)" stroke-width="2"/>
+          <circle r="24" fill="rgba(255,214,132,0.34)" stroke="rgba(255,235,175,0.6)" stroke-width="2"/>
+          <path d="M-92 0h184M0 -92v184M-65 -65l130 130M-65 65l130 -130" stroke="rgba(245,210,122,0.28)" stroke-width="1.6"/>
+        </g>
+        <!-- Interlocked Background Brass Gears -->
+        <circle cx="290" cy="185" r="88" fill="none" stroke="rgba(212,168,79,0.18)" stroke-width="9" stroke-dasharray="14 9" class="spin-slow"/>
+        <circle cx="990" cy="185" r="96" fill="none" stroke="rgba(255,120,72,0.16)" stroke-width="10" stroke-dasharray="16 10" class="spin-reverse"/>
+        <circle cx="640" cy="240" r="142" fill="none" stroke="rgba(212,168,79,0.12)" stroke-width="3" stroke-dasharray="8 8"/>
+        <!-- Hanging Brass Candelabras -->
+        <g stroke="rgba(245,210,122,0.45)" stroke-width="2" fill="none">
+          <path d="M210 0v62M196 62h28"/><circle cx="196" cy="56" r="3.5" fill="#ffbe66" stroke="none"/><circle cx="224" cy="56" r="3.5" fill="#ffbe66" stroke="none"/>
+          <path d="M1070 0v62M1056 62h28"/><circle cx="1056" cy="56" r="3.5" fill="#ffbe66" stroke="none"/><circle cx="1084" cy="56" r="3.5" fill="#ffbe66" stroke="none"/>
+        </g>
+        <!-- Stone Vault Floor & Candlelight Pools -->
+        <path d="M60 356 Q640 290 1220 356" fill="none" stroke="rgba(245,210,122,0.32)" stroke-width="2.5"/>
+        <ellipse cx="225" cy="342" rx="135" ry="24" fill="url(#candleLeft)"/>
+        <ellipse cx="945" cy="342" rx="245" ry="26" fill="url(#candleRight)"/>
       </svg>
+      <canvas id="vault-fx" width="1280" height="390" class="arena-fx-canvas"></canvas>
 
       <div class="turn-banner">
         <span class="turn-pill">TURN ${combat.turn}</span>
@@ -339,7 +444,7 @@ function renderCombatScreen(run, combat) {
       <div class="combatants-row">
         <div class="player-slot">
           <div class="popup-layer">${playerPopupHtml}</div>
-          <div class="player-sprite-wrap">${renderPlayerSvg()}</div>
+          <div class="player-sprite-wrap">${renderPlayerSvg(combat.playerBlock > 0)}</div>
           <div class="actor-plate player-plate">
             <div class="actor-name-row">
               <span class="actor-name">Vault Archivist</span>
@@ -391,6 +496,7 @@ function renderCombatScreen(run, combat) {
         </button>
       </div>
     </div>
+    <svg id="targeting-layer" class="targeting-svg" aria-hidden="true"></svg>
   </div>`;
 }
 
@@ -474,7 +580,7 @@ function renderMapScreen(run) {
 
 function renderDraftScreen(run, draft) {
   const cardsHtml = draft.cards
-    .map((c) => renderCardHtml(c, { clickable: true, effectiveCost: c.cost }))
+    .map((c) => renderCardHtml(c, { clickable: true, effectiveCost: c.cost, showRarity: true }))
     .join('');
 
   const relicBanner = draft.relic

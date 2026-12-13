@@ -59,6 +59,47 @@ export function getCardEffectiveCost(card, combat) {
   return Math.max(0, card.cost - (combat.nextCardDiscount || 0));
 }
 
+export function computeCardPreview(card, target, run, combat) {
+  if (!card || !target) return null;
+  const hasRelic = (id) => run.relics.includes(id);
+  const parts = [];
+  let totalDmg = 0;
+
+  if (card.type === 'Attack') {
+    const hits = card.hits || 1;
+    let baseDmg = card.damage || 0;
+    if (card.damageFromBlock) baseDmg = combat.playerBlock + (card.damage || 0);
+    if (card.burnBonus && target.burn > 0) baseDmg += card.burnBonus;
+    if (hasRelic('resonance_tuning') && (combat.attacksPlayedThisCombat + 1) % 3 === 0) {
+      baseDmg += 5;
+    }
+    let perHit = baseDmg;
+    if (target.vulnerable > 0) perHit = Math.floor(perHit * 1.5);
+    totalDmg = perHit * hits;
+    parts.push(hits > 1 ? `⚔ ${perHit}×${hits} DMG` : `⚔ ${totalDmg} DMG`);
+  }
+
+  if (card.burn) {
+    const burnAmt = card.burn + (hasRelic('ember_bellows') ? 2 : 0);
+    parts.push(`🔥 +${burnAmt} Burn`);
+  }
+  if (card.blockFromBurn && target.burn > 0) {
+    parts.push(`🛡 +${target.burn}`);
+  }
+  if (card.vulnerable) {
+    parts.push(`💥 +${card.vulnerable} Vuln`);
+  }
+
+  const lethal = totalDmg > 0 && totalDmg >= target.hp + (target.block || 0);
+  if (lethal) parts.unshift('💀 LETHAL');
+
+  return {
+    text: parts.join(' • '),
+    lethal,
+    totalDmg,
+  };
+}
+
 export function drawCards(combat, count, rng) {
   let drawn = 0;
   for (let i = 0; i < count; i++) {

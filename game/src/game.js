@@ -5,12 +5,14 @@ import { endPlayerTurn, initCombatState, playCardFromHand } from './combat.js';
 import { buildEncounter } from './enemies.js';
 import { generateVaultMap, getNodeById, getReachableNodeIds } from './map.js';
 import { RELICS, getRelicById } from './relics.js';
-import { renderGame } from './renderer.js';
+import { renderGame, updateTargetingOverlay } from './renderer.js';
 import { createRng } from './rng.js';
+import { createVaultFx } from './fx.js';
 
 export function createGameController({ rootEl, audio }) {
   let state = null;
   let rng = null;
+  let vaultFx = null;
 
   function createNewRun(customSeed = null) {
     const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -52,6 +54,7 @@ export function createGameController({ rootEl, audio }) {
       forge: null,
       shop: null,
       modal: null,
+      hoveredCardUid: null,
       victory: false,
       muted: audio.isMuted(),
     };
@@ -59,7 +62,15 @@ export function createGameController({ rootEl, audio }) {
   }
 
   function render() {
+    if (vaultFx) {
+      vaultFx.destroy();
+      vaultFx = null;
+    }
     renderGame(rootEl, state);
+    const fxCanvas = rootEl.querySelector('#vault-fx');
+    if (fxCanvas) {
+      vaultFx = createVaultFx(fxCanvas);
+    }
   }
 
   function openNode(node) {
@@ -170,8 +181,18 @@ export function createGameController({ rootEl, audio }) {
   const controller = {
     isInCombat: () => state && state.screen === 'combat' && state.combat && state.combat.phase === 'player',
 
+    setHoveredCard(cardUid) {
+      if (!state || state.hoveredCardUid === cardUid) return;
+      state.hoveredCardUid = cardUid;
+      rootEl.querySelectorAll('.hand-fan .game-card').forEach((el) => {
+        el.classList.toggle('card-hovered-active', el.dataset.cardUid === cardUid);
+      });
+      updateTargetingOverlay(rootEl, state);
+    },
+
     playHandCard(cardUid, targetUid = null) {
       if (!controller.isInCombat() || state.modal) return;
+      state.hoveredCardUid = null;
       const res = playCardFromHand({
         run: state.run,
         combat: state.combat,
@@ -454,6 +475,7 @@ export function createGameController({ rootEl, audio }) {
       const discardPile = synergyDeck.slice(11, 14).map((c) => ({ ...c }));
       const exhaustPile = [createCardInstance('arcane_dynamo', false)];
 
+      state.hoveredCardUid = handCards[0].uid;
       state.combat = {
         enemies,
         drawPile,

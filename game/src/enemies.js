@@ -171,34 +171,44 @@ export function buildEncounter(nodeType, tierIndex, rng) {
   return chosen.map((id) => createEnemyInstance(id, rng, scale));
 }
 
-export function renderPlayerSvg() {
+export function renderPlayerSvg(hasBlock = false) {
+  const shieldRing = hasBlock
+    ? `<circle cx="70" cy="84" r="60" fill="rgba(56,228,255,0.08)" stroke="#38e4ff" stroke-width="2.6" stroke-dasharray="10 5"/>
+       <circle cx="70" cy="84" r="54" fill="none" stroke="rgba(180,248,255,0.55)" stroke-width="1.4"/>`
+    : '';
   return `<svg viewBox="0 0 140 160" class="actor-svg player-svg" aria-hidden="true">
     <defs>
       <radialGradient id="archivistAura" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#38e4ff" stop-opacity="0.28"/>
+        <stop offset="0%" stop-color="#38e4ff" stop-opacity="0.34"/>
         <stop offset="100%" stop-color="#38e4ff" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <ellipse cx="70" cy="144" rx="44" ry="10" fill="#06080f" opacity="0.75"/>
-    <circle cx="70" cy="82" r="56" fill="url(#archivistAura)"/>
+    <ellipse cx="70" cy="146" rx="46" ry="10" fill="#06080f" opacity="0.78"/>
+    <circle cx="70" cy="82" r="58" fill="url(#archivistAura)"/>
+    ${shieldRing}
+    <!-- Brass Astrolabe Staff -->
+    <path d="M26 142L38 36" stroke="#c89c4c" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="39" cy="28" r="11" fill="none" stroke="#f5d27a" stroke-width="2.4"/>
+    <circle cx="39" cy="28" r="4.5" fill="#38e4ff"/>
     <!-- Brass Halo Gear -->
-    <circle cx="70" cy="54" r="30" fill="none" stroke="#d4a84f" stroke-width="4" stroke-dasharray="7 5" class="spin-slow"/>
-    <!-- Cloak -->
-    <path d="M40 138L52 68h36l12 70z" fill="#1d2b44" stroke="#4f74a8" stroke-width="2.2"/>
-    <path d="M56 72l14 48 14-48" fill="#131b2e"/>
-    <!-- Brass Shoulder Plates -->
-    <path d="M44 74c0-9 10-12 26-12s26 3 26 12l-6 10H50z" fill="#8b6b33" stroke="#f0c76e" stroke-width="1.8"/>
-    <!-- Hood & Visor -->
-    <path d="M52 56c0-14 8-22 18-22s18 8 18 22v10H52z" fill="#233252" stroke="#d4a84f" stroke-width="2"/>
-    <rect x="59" y="50" width="22" height="8" rx="4" fill="#0c1220"/>
-    <circle cx="65" cy="54" r="2.6" fill="#38e4ff"/>
-    <circle cx="75" cy="54" r="2.6" fill="#38e4ff"/>
+    <circle cx="70" cy="54" r="31" fill="none" stroke="#d4a84f" stroke-width="4" stroke-dasharray="7 5" class="spin-slow"/>
+    <!-- Layered Cloak & Trim -->
+    <path d="M36 140L50 66h40l14 74z" fill="#1a2944" stroke="#f0c76e" stroke-width="2.2"/>
+    <path d="M54 70l16 54 16-54" fill="#11192c" stroke="#4f74a8" stroke-width="1.5"/>
+    <path d="M44 132h52" stroke="#d4a84f" stroke-width="2" stroke-dasharray="6 4"/>
+    <!-- Brass Shoulder Mantles -->
+    <path d="M42 74c0-10 11-13 28-13s28 3 28 13l-7 11H49z" fill="#8b6b33" stroke="#f5d27a" stroke-width="2"/>
+    <!-- Deep Hood & Glowing Eyes -->
+    <path d="M51 56c0-15 8.5-23 19-23s19 8 19 23v10H51z" fill="#233252" stroke="#f5d27a" stroke-width="2.2"/>
+    <rect x="59" y="50" width="22" height="8" rx="4" fill="#090e1a"/>
+    <circle cx="65" cy="54" r="2.8" fill="#38e4ff"/>
+    <circle cx="75" cy="54" r="2.8" fill="#38e4ff"/>
     <!-- Floating Clockwork Grimoire -->
-    <g transform="translate(88, 72)">
-      <rect x="0" y="0" width="28" height="34" rx="3" fill="#2b1e36" stroke="#d4a84f" stroke-width="2"/>
-      <rect x="4" y="4" width="20" height="26" rx="1" fill="#141826"/>
-      <circle cx="14" cy="17" r="6" fill="none" stroke="#38e4ff" stroke-width="2"/>
-      <circle cx="14" cy="17" r="2.2" fill="#fff"/>
+    <g transform="translate(92, 68)">
+      <rect x="0" y="0" width="30" height="36" rx="3" fill="#2b1e36" stroke="#f5d27a" stroke-width="2.2"/>
+      <rect x="4" y="4" width="22" height="28" rx="1.5" fill="#121626"/>
+      <circle cx="15" cy="18" r="7" fill="none" stroke="#38e4ff" stroke-width="2"/>
+      <circle cx="15" cy="18" r="2.5" fill="#fff"/>
     </g>
   </svg>`;
 }
@@ -250,14 +260,21 @@ export function renderEnemySvg(spriteKey) {
       <circle cx="44" cy="88" r="2.5" fill="#d4a84f"/>
     `,
     knight: `
-      <ellipse cx="70" cy="146" rx="46" ry="10" fill="#06080f" opacity="0.75"/>
-      <circle cx="70" cy="54" r="28" fill="none" stroke="#d4a84f" stroke-width="4" stroke-dasharray="8 4" class="spin-slow"/>
-      <path d="M40 140l10-72h40l10 72z" fill="#2f374f" stroke="#d4a84f" stroke-width="2.5"/>
-      <path d="M54 78l16 32 16-32" fill="#1e2436" stroke="#f5d27a" stroke-width="1.5"/>
-      <rect x="50" y="38" width="40" height="32" rx="9" fill="#424b6b" stroke="#f5d27a" stroke-width="2.4"/>
-      <path d="M58 54h24" stroke="#ff5a4f" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M108 36v82" stroke="#e6edf5" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M96 108c12 14 24 14 34 0l-7-20h-20z" fill="#ff6355" stroke="#ffd49e" stroke-width="1.8"/>
+      <ellipse cx="70" cy="146" rx="48" ry="10" fill="#06080f" opacity="0.78"/>
+      <circle cx="70" cy="54" r="30" fill="none" stroke="#d4a84f" stroke-width="4" stroke-dasharray="8 4" class="spin-slow"/>
+      <!-- Articulated Pauldrons & Greaves -->
+      <path d="M38 142l12-74h40l12 74z" fill="#283047" stroke="#f5d27a" stroke-width="2.5"/>
+      <path d="M32 76l18-12 6 22-18 6z" fill="#7c5d2c" stroke="#f5d27a" stroke-width="1.8"/>
+      <path d="M108 76L90 64l-6 22 18 6z" fill="#7c5d2c" stroke="#f5d27a" stroke-width="1.8"/>
+      <!-- Chest Furnace Core -->
+      <circle cx="70" cy="96" r="12" fill="#1b1214" stroke="#ff7a48" stroke-width="2.2"/>
+      <circle cx="70" cy="96" r="5.5" fill="#ff944d"/>
+      <!-- Helm & Crimson Visor -->
+      <rect x="49" y="36" width="42" height="32" rx="9" fill="#3c4666" stroke="#f5d27a" stroke-width="2.5"/>
+      <path d="M57 52h26" stroke="#ff4f45" stroke-width="5" stroke-linecap="round"/>
+      <!-- Raised Pendulum Halberd -->
+      <path d="M112 24v94" stroke="#e6edf5" stroke-width="5" stroke-linecap="round"/>
+      <path d="M98 104c14 16 28 16 38 0l-8-24h-22z" fill="#ff6355" stroke="#ffd49e" stroke-width="2"/>
     `,
     scribe: `
       <ellipse cx="70" cy="144" rx="40" ry="9" fill="#06080f" opacity="0.72"/>
