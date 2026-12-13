@@ -206,85 +206,98 @@ export function renderPlayerSvg() {
 export function renderEnemySvg(spriteKey) {
   const sprites = {
     hound: `
-      <ellipse cx="70" cy="142" rx="42" ry="9" fill="#06080f" opacity="0.7"/>
-      <circle cx="46" cy="96" r="18" fill="#4e3d28" stroke="#d4a84f" stroke-width="3" stroke-dasharray="6 4"/>
-      <rect x="42" y="72" width="54" height="34" rx="10" fill="#6b512e" stroke="#f0c76e" stroke-width="2.2"/>
-      <path d="M88 64l28 8-12 24H82z" fill="#8b6938" stroke="#f0c76e" stroke-width="2"/>
-      <polygon points="104,78 122,84 102,94" fill="#dce3eb"/>
-      <circle cx="99" cy="73" r="4" fill="#ff5a4f"/>
-      <path d="M50 106l-8 32M66 106l4 32M86 106l10 32" stroke="#c89c4c" stroke-width="5" stroke-linecap="round"/>
-      <circle cx="68" cy="89" r="9" fill="#211410" stroke="#ff7a48" stroke-width="2"/>
-      <circle cx="68" cy="89" r="4" fill="#ff7a48"/>
+      <ellipse cx="70" cy="144" rx="46" ry="10" fill="#06080f" opacity="0.75"/>
+      <circle cx="48" cy="90" r="24" fill="none" stroke="#d4a84f" stroke-width="3.5" stroke-dasharray="6 4" class="spin-slow"/>
+      <!-- Articulated Piston Legs -->
+      <path d="M46 106l-10 34M64 108l4 32M88 106l12 34" stroke="#b3843e" stroke-width="6" stroke-linecap="round"/>
+      <path d="M46 106l-10 34M88 106l12 34" stroke="#f5d27a" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Chassis -->
+      <rect x="38" y="68" width="60" height="38" rx="11" fill="#5e4324" stroke="#f5d27a" stroke-width="2.4"/>
+      <rect x="44" y="73" width="48" height="28" rx="7" fill="#3a2715"/>
+      <!-- Furnace Core -->
+      <circle cx="68" cy="87" r="11" fill="#1e0d09" stroke="#ff7a48" stroke-width="2.2"/>
+      <circle cx="68" cy="87" r="5.5" fill="#ff944d"/>
+      <!-- Head & Sawjaw -->
+      <path d="M88 58l32 9-14 27H82z" fill="#8b6633" stroke="#f5d27a" stroke-width="2.2"/>
+      <polygon points="102,74 126,80 116,92 100,90" fill="#e6edf5" stroke="#859bb5" stroke-width="1.2"/>
+      <circle cx="101" cy="68" r="4.5" fill="#ff4c42"/>
+      <circle cx="101" cy="68" r="1.8" fill="#fff"/>
     `,
     drone: `
-      <ellipse cx="70" cy="142" rx="34" ry="8" fill="#06080f" opacity="0.65"/>
-      <path d="M30 56l14-14M110 56L96 42" stroke="#d4a84f" stroke-width="4" stroke-linecap="round"/>
-      <ellipse cx="30" cy="40" rx="16" ry="4" fill="#52e6ff" opacity="0.6"/>
-      <ellipse cx="110" cy="40" rx="16" ry="4" fill="#52e6ff" opacity="0.6"/>
-      <circle cx="70" cy="78" r="32" fill="#3a2520" stroke="#e68a4c" stroke-width="3"/>
-      <circle cx="70" cy="78" r="18" fill="#1c1110" stroke="#ff6b4a" stroke-width="2.2"/>
-      <circle cx="70" cy="78" r="9" fill="#ff8a4c"/>
-      <path d="M56 108l-8 20M84 108l8 20" stroke="#9b7b4c" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="70" cy="144" rx="38" ry="9" fill="#06080f" opacity="0.7"/>
+      <!-- Twin Brass Rotor Arms -->
+      <path d="M26 54l18-16M114 54L96 38" stroke="#d4a84f" stroke-width="4.5" stroke-linecap="round"/>
+      <ellipse cx="26" cy="36" rx="19" ry="5" fill="#52e6ff" opacity="0.65" stroke="#bdf6ff" stroke-width="1"/>
+      <ellipse cx="114" cy="36" rx="19" ry="5" fill="#52e6ff" opacity="0.65" stroke="#bdf6ff" stroke-width="1"/>
+      <!-- Outer Brass Ring -->
+      <circle cx="70" cy="78" r="36" fill="#2d1b17" stroke="#f0a85c" stroke-width="3"/>
+      <circle cx="70" cy="78" r="28" fill="none" stroke="#d4a84f" stroke-width="2" stroke-dasharray="6 4" class="spin-slow"/>
+      <!-- Molten Furnace Core -->
+      <circle cx="70" cy="78" r="20" fill="#180c0b" stroke="#ff6b4a" stroke-width="2.4"/>
+      <circle cx="70" cy="78" r="11" fill="#ff7d40"/>
+      <circle cx="70" cy="78" r="5" fill="#ffd9a0"/>
+      <!-- Exhaust Stabilizers -->
+      <path d="M52 110l-9 22M88 110l9 22M70 114v18" stroke="#b3844c" stroke-width="4.5" stroke-linecap="round"/>
     `,
     turret: `
-      <ellipse cx="70" cy="142" rx="46" ry="9" fill="#06080f" opacity="0.7"/>
-      <path d="M36 138l10-44h48l10 44z" fill="#2c3545" stroke="#859bb5" stroke-width="2.5"/>
-      <rect x="38" y="54" width="64" height="44" rx="8" fill="#3b485e" stroke="#b5c9df" stroke-width="2.5"/>
-      <rect x="86" y="64" width="38" height="14" rx="3" fill="#202836" stroke="#d4a84f" stroke-width="2"/>
-      <circle cx="66" cy="76" r="11" fill="#121a26" stroke="#3cd48b" stroke-width="2.5"/>
-      <circle cx="66" cy="76" r="5" fill="#3cd48b"/>
+      <ellipse cx="70" cy="144" rx="48" ry="10" fill="#06080f" opacity="0.75"/>
+      <path d="M34 140l12-46h48l12 46z" fill="#263042" stroke="#859bb5" stroke-width="2.6"/>
+      <rect x="34" y="50" width="68" height="48" rx="9" fill="#354359" stroke="#c7dbf0" stroke-width="2.5"/>
+      <rect x="88" y="60" width="42" height="16" rx="4" fill="#1d2534" stroke="#f5d27a" stroke-width="2.2"/>
+      <circle cx="64" cy="74" r="13" fill="#101824" stroke="#3cd48b" stroke-width="2.6"/>
+      <circle cx="64" cy="74" r="6" fill="#3cd48b"/>
+      <circle cx="44" cy="58" r="2.5" fill="#d4a84f"/>
+      <circle cx="44" cy="88" r="2.5" fill="#d4a84f"/>
     `,
     knight: `
-      <ellipse cx="70" cy="144" rx="44" ry="9" fill="#06080f" opacity="0.7"/>
-      <circle cx="70" cy="54" r="24" fill="none" stroke="#d4a84f" stroke-width="3.5" stroke-dasharray="8 4" class="spin-slow"/>
-      <path d="M44 138l8-68h36l8 68z" fill="#363c52" stroke="#c89c4c" stroke-width="2.4"/>
-      <rect x="52" y="42" width="36" height="30" rx="8" fill="#464e6b" stroke="#f0c76e" stroke-width="2.2"/>
-      <path d="M59 56h22" stroke="#ff5a4f" stroke-width="4" stroke-linecap="round"/>
-      <path d="M104 42v76" stroke="#dce3eb" stroke-width="5" stroke-linecap="round"/>
-      <path d="M94 108c10 12 22 12 30 0l-6-18H100z" fill="#ff6355" stroke="#fff" stroke-width="1.5"/>
+      <ellipse cx="70" cy="146" rx="46" ry="10" fill="#06080f" opacity="0.75"/>
+      <circle cx="70" cy="54" r="28" fill="none" stroke="#d4a84f" stroke-width="4" stroke-dasharray="8 4" class="spin-slow"/>
+      <path d="M40 140l10-72h40l10 72z" fill="#2f374f" stroke="#d4a84f" stroke-width="2.5"/>
+      <path d="M54 78l16 32 16-32" fill="#1e2436" stroke="#f5d27a" stroke-width="1.5"/>
+      <rect x="50" y="38" width="40" height="32" rx="9" fill="#424b6b" stroke="#f5d27a" stroke-width="2.4"/>
+      <path d="M58 54h24" stroke="#ff5a4f" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M108 36v82" stroke="#e6edf5" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M96 108c12 14 24 14 34 0l-7-20h-20z" fill="#ff6355" stroke="#ffd49e" stroke-width="1.8"/>
     `,
     scribe: `
-      <ellipse cx="70" cy="142" rx="38" ry="8" fill="#06080f" opacity="0.7"/>
-      <path d="M44 138l12-66h28l12 66z" fill="#2a2238" stroke="#9e74d4" stroke-width="2.2"/>
-      <circle cx="70" cy="54" r="18" fill="#1e172b" stroke="#d4a84f" stroke-width="2.2"/>
-      <circle cx="64" cy="54" r="3" fill="#ffb766"/>
-      <circle cx="76" cy="54" r="3" fill="#ffb766"/>
-      <path d="M26 96L54 68M114 96L86 68" stroke="#d4a84f" stroke-width="3"/>
-      <circle cx="24" cy="96" r="8" fill="#ff6b4a"/>
+      <ellipse cx="70" cy="144" rx="40" ry="9" fill="#06080f" opacity="0.72"/>
+      <path d="M42 140l14-68h28l14 68z" fill="#281f38" stroke="#b87cff" stroke-width="2.4"/>
+      <circle cx="70" cy="54" r="20" fill="#1a1428" stroke="#f5d27a" stroke-width="2.4"/>
+      <circle cx="63" cy="54" r="3.4" fill="#ffb766"/>
+      <circle cx="77" cy="54" r="3.4" fill="#ffb766"/>
+      <path d="M24 96L54 68M116 96L86 68" stroke="#d4a84f" stroke-width="3.2"/>
+      <circle cx="22" cy="96" r="9" fill="#ff6b4a" stroke="#ffd9a0" stroke-width="1.5"/>
     `,
     sentinel: `
-      <ellipse cx="70" cy="144" rx="50" ry="10" fill="#06080f" opacity="0.78"/>
-      <circle cx="70" cy="70" r="40" fill="#33221c" stroke="#f0c76e" stroke-width="3" stroke-dasharray="10 5"/>
-      <rect x="34" y="44" width="72" height="68" rx="12" fill="#4b3228" stroke="#f0c76e" stroke-width="3"/>
-      <rect x="46" y="56" width="48" height="14" rx="4" fill="#18100d"/>
-      <circle cx="58" cy="63" r="4" fill="#ff5a4f"/>
-      <circle cx="82" cy="63" r="4" fill="#ff5a4f"/>
-      <circle cx="70" cy="92" r="13" fill="#ff6b4a" stroke="#ffd79a" stroke-width="2"/>
-      <path d="M46 112v28M94 112v28" stroke="#c89c4c" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="70" cy="146" rx="52" ry="11" fill="#06080f" opacity="0.8"/>
+      <circle cx="70" cy="70" r="44" fill="#33221c" stroke="#f5d27a" stroke-width="3.5" stroke-dasharray="10 5" class="spin-slow"/>
+      <rect x="32" y="42" width="76" height="72" rx="13" fill="#4b3228" stroke="#f5d27a" stroke-width="3"/>
+      <rect x="44" y="54" width="52" height="16" rx="5" fill="#18100d"/>
+      <circle cx="56" cy="62" r="4.5" fill="#ff5a4f"/>
+      <circle cx="84" cy="62" r="4.5" fill="#ff5a4f"/>
+      <circle cx="70" cy="92" r="15" fill="#ff6b4a" stroke="#ffd79a" stroke-width="2.2"/>
+      <path d="M44 114v28M96 114v28" stroke="#d4a84f" stroke-width="10" stroke-linecap="round"/>
     `,
     reaver: `
-      <ellipse cx="70" cy="144" rx="44" ry="9" fill="#06080f" opacity="0.75"/>
-      <circle cx="70" cy="64" r="32" fill="none" stroke="#38e4ff" stroke-width="2.5" stroke-dasharray="6 4" class="spin-slow"/>
-      <path d="M48 138L62 52h16l14 86z" fill="#1d273b" stroke="#38e4ff" stroke-width="2.2"/>
-      <polygon points="70,26 88,52 70,70 52,52" fill="#2c3a54" stroke="#f0c76e" stroke-width="2"/>
-      <circle cx="70" cy="49" r="5" fill="#ff4d6d"/>
-      <path d="M20 42c16-14 34-10 42 8M120 42c-16-14-34-10-42 8" fill="none" stroke="#dce3eb" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="70" cy="146" rx="46" ry="10" fill="#06080f" opacity="0.78"/>
+      <circle cx="70" cy="64" r="34" fill="none" stroke="#38e4ff" stroke-width="2.8" stroke-dasharray="6 4" class="spin-slow"/>
+      <path d="M46 140L62 50h16l16 90z" fill="#1b263b" stroke="#38e4ff" stroke-width="2.4"/>
+      <polygon points="70,22 90,50 70,70 50,50" fill="#2c3a54" stroke="#f5d27a" stroke-width="2.2"/>
+      <circle cx="70" cy="48" r="5.5" fill="#ff4d6d"/>
+      <path d="M18 40c18-14 36-10 44 10M122 40c-18-14-36-10-44 10" fill="none" stroke="#e6edf5" stroke-width="5.5" stroke-linecap="round"/>
     `,
     sovereign: `
-      <ellipse cx="70" cy="146" rx="56" ry="11" fill="#06080f" opacity="0.82"/>
-      <circle cx="70" cy="68" r="48" fill="none" stroke="#f5d27a" stroke-width="3.5" stroke-dasharray="10 5" class="spin-slow"/>
-      <circle cx="70" cy="68" r="36" fill="none" stroke="#ff5a4f" stroke-width="2" stroke-dasharray="4 4"/>
-      <polygon points="70,14 96,34 112,72 96,126 44,126 28,72 44,34" fill="#281d33" stroke="#f0c76e" stroke-width="3"/>
-      <!-- Crown -->
-      <polygon points="48,34 56,14 70,26 84,14 92,34" fill="#f0c76e" stroke="#fff" stroke-width="1.4"/>
-      <!-- Core Furnace -->
-      <circle cx="70" cy="76" r="18" fill="#170e1f" stroke="#ff6355" stroke-width="2.8"/>
-      <circle cx="70" cy="76" r="10" fill="#ff8243"/>
-      <circle cx="60" cy="50" r="4" fill="#38e4ff"/>
-      <circle cx="80" cy="50" r="4" fill="#38e4ff"/>
-      <!-- Floating Blades -->
-      <polygon points="14,54 30,44 26,96 14,84" fill="#c89c4c" stroke="#fff" stroke-width="1.3"/>
-      <polygon points="126,54 110,44 114,96 126,84" fill="#c89c4c" stroke="#fff" stroke-width="1.3"/>
+      <ellipse cx="70" cy="148" rx="58" ry="12" fill="#06080f" opacity="0.85"/>
+      <circle cx="70" cy="68" r="50" fill="none" stroke="#f5d27a" stroke-width="4" stroke-dasharray="10 5" class="spin-slow"/>
+      <circle cx="70" cy="68" r="38" fill="none" stroke="#ff5a4f" stroke-width="2.2" stroke-dasharray="4 4"/>
+      <polygon points="70,12 98,34 114,74 98,128 42,128 26,74 42,34" fill="#281d33" stroke="#f5d27a" stroke-width="3.2"/>
+      <polygon points="46,34 55,12 70,25 85,12 94,34" fill="#f5d27a" stroke="#fff" stroke-width="1.5"/>
+      <circle cx="70" cy="76" r="20" fill="#170e1f" stroke="#ff6355" stroke-width="3"/>
+      <circle cx="70" cy="76" r="11" fill="#ff8243"/>
+      <circle cx="59" cy="49" r="4.5" fill="#38e4ff"/>
+      <circle cx="81" cy="49" r="4.5" fill="#38e4ff"/>
+      <polygon points="12,52 29,42 25,98 12,86" fill="#d4a84f" stroke="#fff" stroke-width="1.4"/>
+      <polygon points="128,52 111,42 115,98 128,86" fill="#d4a84f" stroke="#fff" stroke-width="1.4"/>
     `,
   };
 

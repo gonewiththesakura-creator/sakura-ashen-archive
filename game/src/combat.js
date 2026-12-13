@@ -19,6 +19,8 @@ export function initCombatState({ run, enemies, rng }) {
     selfBurnPerTurn: 0,
     nextCardDiscount: 0,
     attacksPlayedThisCombat: 0,
+    cardsPlayedThisTurn: 0,
+    resonanceTriggeredThisTurn: false,
     turn: 1,
     phase: 'player', // 'player' | 'enemy' | 'victory' | 'defeat'
     selectedTargetUid: enemies[0] ? enemies[0].uid : null,
@@ -145,6 +147,7 @@ export function playCardFromHand({ run, combat, cardUid, targetUid, rng, audio }
   combat.energy -= cost;
   combat.nextCardDiscount = 0;
   combat.hand.splice(idx, 1);
+  combat.cardsPlayedThisTurn += 1;
   run.stats.cardsPlayed += 1;
 
   const hasRelic = (id) => run.relics.includes(id);
@@ -287,7 +290,20 @@ export function playCardFromHand({ run, combat, cardUid, targetUid, rng, audio }
     combat.discardPile.push(card);
   }
 
-  combat.combatLog.push(`Played ${card.name}.`);
+  // Clockwork Resonance: playing 3+ cards in one turn triggers +1 Energy & +3 Burn to ALL enemies
+  if (combat.cardsPlayedThisTurn >= 3 && !combat.resonanceTriggeredThisTurn) {
+    combat.resonanceTriggeredThisTurn = true;
+    combat.energy += 1;
+    pushPopup(combat, 'player', 'Resonance +1⚡', 'buff');
+    for (const e of aliveEnemies()) {
+      e.burn += 3;
+      pushPopup(combat, e.uid, '+3 Burn 🔥', 'burn');
+    }
+    combat.combatLog.push('Clockwork Resonance! +1 Energy & +3 Burn to ALL.');
+  } else {
+    combat.combatLog.push(`Played ${card.name}.`);
+  }
+
   ensureValidTarget(combat);
 
   if (aliveEnemies().length === 0) {
@@ -397,6 +413,8 @@ export function endPlayerTurn({ run, combat, rng, audio }) {
 
   // Start next Player Turn
   combat.turn += 1;
+  combat.cardsPlayedThisTurn = 0;
+  combat.resonanceTriggeredThisTurn = false;
   run.stats.turnsTaken += 1;
 
   // Retain block up to cap, otherwise clear

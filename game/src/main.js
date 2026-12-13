@@ -16,6 +16,8 @@ function boot() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('boss') === '1') {
     controller.jumpToBossForDemo();
+  } else if (params.get('shot') === 'combat') {
+    controller.setupCombatShowcase();
   }
 
   window.__ASHEN_ARCHIVE__ = controller;

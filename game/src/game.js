@@ -396,6 +396,95 @@ export function createGameController({ rootEl, audio }) {
       );
       openNode(bossNode);
     },
+    setupCombatShowcase: () => {
+      // Authentic mid-run Room 3 tactical showcase with synergy cards, relics, and live combat state
+      const r0 = state.run.map.rows[0][0];
+      const r1 = state.run.map.rows[1][2]; // Shop
+      const r2 = state.run.map.rows[2][0]; // Forge/Elite/Combat
+      r0.cleared = true;
+      r1.cleared = true;
+      state.run.map.visitedIds = [r0.id, r1.id, r2.id];
+      state.run.map.currentNodeId = r2.id;
+      state.run.tier = 2;
+      state.run.hp = 56;
+      state.run.gold = 115;
+      state.run.relics = ['brass_chronometer', 'ember_bellows', 'silver_quill'];
+      state.run.stats = { roomsCleared: 2, turnsTaken: 5, cardsPlayed: 11, damageDealt: 84 };
+
+      const synergyDeck = [
+        createCardInstance('ash_siphon', true),
+        createCardInstance('ember_cascade', false),
+        createCardInstance('twin_escapement', false),
+        createCardInstance('chrono_bastion', true),
+        createCardInstance('voltaic_coil', false),
+        createCardInstance('molten_pendulum', true),
+        createCardInstance('combust', false),
+        createCardInstance('razor_parry', false),
+        createCardInstance('shatter_lens', false),
+        createCardInstance('chrono_echo', false),
+        createCardInstance('brass_strike', true),
+        createCardInstance('iron_ward', true),
+        createCardInstance('ember_spark', false),
+        createCardInstance('gearshift', false),
+      ];
+      state.run.deck = synergyDeck;
+
+      const enemies = buildEncounter('combat', 2, rng);
+      if (enemies[0]) {
+        enemies[0].name = 'Pendulum Knight';
+        enemies[0].sprite = 'knight';
+        enemies[0].hp = 29;
+        enemies[0].maxHp = 40;
+        enemies[0].burn = 6;
+        enemies[0].vulnerable = 2;
+        enemies[0].intent = { kind: 'multi', value: 7, hits: 2, label: 'Double Swing' };
+      }
+      if (enemies[1]) {
+        enemies[1].name = 'Cinder Drone';
+        enemies[1].sprite = 'drone';
+        enemies[1].hp = 22;
+        enemies[1].maxHp = 26;
+        enemies[1].block = 8;
+        enemies[1].burn = 4;
+        enemies[1].intent = { kind: 'burn', value: 5, burn: 3, label: 'Ember Jet' };
+      }
+
+      const handCards = synergyDeck.slice(0, 5).map((c) => ({ ...c }));
+      const drawPile = synergyDeck.slice(5, 11).map((c) => ({ ...c }));
+      const discardPile = synergyDeck.slice(11, 14).map((c) => ({ ...c }));
+      const exhaustPile = [createCardInstance('arcane_dynamo', false)];
+
+      state.combat = {
+        enemies,
+        drawPile,
+        hand: handCards,
+        discardPile,
+        exhaustPile,
+        energy: 2,
+        maxEnergy: 3,
+        playerBlock: 14,
+        playerRiposte: 4,
+        retainBlockCap: 0,
+        energyPerTurnBonus: 0,
+        selfBurnPerTurn: 0,
+        nextCardDiscount: 0,
+        attacksPlayedThisCombat: 4,
+        cardsPlayedThisTurn: 2,
+        resonanceTriggeredThisTurn: false,
+        turn: 2,
+        phase: 'player',
+        selectedTargetUid: enemies[0].uid,
+        popups: [
+          { id: 'sc_1', targetUid: 'player', text: '+14 Block', tone: 'block' },
+          { id: 'sc_2', targetUid: enemies[0].uid, text: '-11', tone: 'dmg' },
+          { id: 'sc_3', targetUid: enemies[0].uid, text: '+6 Burn 🔥', tone: 'burn' },
+          { id: 'sc_4', targetUid: enemies[1].uid, text: '+8 Block', tone: 'block' },
+        ],
+        combatLog: ['Turn 2 — Play 1 more card to trigger Clockwork Resonance!'],
+      };
+      state.screen = 'combat';
+      render();
+    },
   };
 
   return controller;

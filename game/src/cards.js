@@ -1,4 +1,4 @@
-// Card catalog, upgrades, and procedural SVG card illustrations.
+// Card catalog, upgrades, synergy keyword tags, and detailed procedural SVG card art.
 
 export const CARD_DEFS = [
   // Starter Cards
@@ -8,6 +8,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Starter',
     rarity: 'Starter',
+    tags: ['STRIKE'],
     cost: 1,
     target: 'enemy',
     damage: 6,
@@ -21,6 +22,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Starter',
     rarity: 'Starter',
+    tags: ['BLOCK'],
     cost: 1,
     target: 'self',
     block: 5,
@@ -34,6 +36,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Burn',
     rarity: 'Starter',
+    tags: ['BURN'],
     cost: 1,
     target: 'enemy',
     damage: 4,
@@ -48,6 +51,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Echo',
     rarity: 'Starter',
+    tags: ['DRAW', 'BLOCK'],
     cost: 0,
     target: 'self',
     draw: 1,
@@ -59,11 +63,27 @@ export const CARD_DEFS = [
 
   // Overclock / Burn Archetype
   {
+    id: 'ember_cascade',
+    name: 'Ember Cascade',
+    type: 'Attack',
+    archetype: 'Burn',
+    rarity: 'Uncommon',
+    tags: ['BURN', 'AOE'],
+    cost: 1,
+    target: 'all',
+    damage: 7,
+    burn: 4,
+    art: 'cascade',
+    desc: 'Deal 7 dmg & 4 Burn\nto ALL enemies.',
+    up: { damage: 10, burn: 6, desc: 'Deal 10 dmg & 6 Burn\nto ALL enemies.' },
+  },
+  {
     id: 'cinder_lance',
     name: 'Cinder Lance',
     type: 'Attack',
     archetype: 'Burn',
     rarity: 'Common',
+    tags: ['BURN'],
     cost: 1,
     target: 'enemy',
     damage: 8,
@@ -78,13 +98,14 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Burn',
     rarity: 'Uncommon',
+    tags: ['BURN', 'AOE'],
     cost: 2,
     target: 'all',
     damage: 10,
     burn: 4,
     art: 'furnace',
-    desc: 'Deal 10 damage and\n4 Burn to ALL enemies.',
-    up: { damage: 14, burn: 6, desc: 'Deal 14 damage and\n6 Burn to ALL enemies.' },
+    desc: 'Deal 10 dmg & 4 Burn\nto ALL enemies.',
+    up: { damage: 14, burn: 6, desc: 'Deal 14 dmg & 6 Burn\nto ALL enemies.' },
   },
   {
     id: 'combust',
@@ -92,6 +113,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Burn',
     rarity: 'Uncommon',
+    tags: ['BURN', 'DETONATE'],
     cost: 1,
     target: 'enemy',
     burn: 3,
@@ -106,12 +128,13 @@ export const CARD_DEFS = [
     type: 'Power',
     archetype: 'Burn',
     rarity: 'Rare',
+    tags: ['ENERGY', 'POWER'],
     cost: 1,
     target: 'self',
     power: { energyPerTurn: 1, selfBurnDmg: 2 },
     art: 'core',
-    desc: 'Power: Turn start gain\n+1 Energy & lose 2 HP.',
-    up: { cost: 0, desc: 'Power: Turn start gain\n+1 Energy & lose 2 HP.' },
+    desc: 'Turn start: +1 Energy\nand lose 2 HP.',
+    up: { cost: 0, desc: 'Turn start: +1 Energy\nand lose 2 HP.' },
   },
   {
     id: 'molten_pendulum',
@@ -119,6 +142,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Burn',
     rarity: 'Uncommon',
+    tags: ['BURN', 'CRIT'],
     cost: 2,
     target: 'enemy',
     damage: 13,
@@ -133,6 +157,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Burn',
     rarity: 'Common',
+    tags: ['BURN', 'BLOCK'],
     cost: 1,
     target: 'enemy',
     damage: 6,
@@ -142,27 +167,46 @@ export const CARD_DEFS = [
     up: { damage: 9, desc: 'Deal 9 damage.\nGain Block = target Burn.' },
   },
   {
-    id: 'volatile_coil',
-    name: 'Volatile Coil',
+    id: 'voltaic_coil',
+    name: 'Voltaic Coil',
     type: 'Skill',
     archetype: 'Burn',
     rarity: 'Common',
+    tags: ['BURN', 'ECHO'],
     cost: 0,
     target: 'enemy',
-    burn: 6,
+    burn: 5,
+    vulnerable: 1,
     exhaust: true,
     art: 'coil',
-    desc: 'Apply 6 Burn.\nExhaust.',
-    up: { burn: 9, desc: 'Apply 9 Burn.\nExhaust.' },
+    desc: 'Apply 5 Burn & 1 Vuln.\nExhaust.',
+    up: { burn: 8, vulnerable: 2, desc: 'Apply 8 Burn & 2 Vuln.\nExhaust.' },
   },
 
   // Ward / Riposte Archetype
+  {
+    id: 'chrono_bastion',
+    name: 'Chrono Bastion',
+    type: 'Skill',
+    archetype: 'Ward',
+    rarity: 'Uncommon',
+    tags: ['BLOCK', 'RIPOSTE'],
+    cost: 1,
+    target: 'self',
+    block: 9,
+    riposte: 3,
+    draw: 1,
+    art: 'aegis',
+    desc: 'Gain 9 Block & 3 Riposte.\nDraw 1 card.',
+    up: { block: 12, riposte: 4, draw: 1, desc: 'Gain 12 Block & 4 Riposte.\nDraw 1 card.' },
+  },
   {
     id: 'aegis_gear',
     name: 'Aegis Wheel',
     type: 'Skill',
     archetype: 'Ward',
     rarity: 'Uncommon',
+    tags: ['BLOCK', 'RIPOSTE'],
     cost: 2,
     target: 'self',
     block: 14,
@@ -177,6 +221,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Ward',
     rarity: 'Uncommon',
+    tags: ['BLOCK', 'SLAM'],
     cost: 1,
     target: 'enemy',
     damageFromBlock: true,
@@ -191,12 +236,13 @@ export const CARD_DEFS = [
     type: 'Power',
     archetype: 'Ward',
     rarity: 'Rare',
+    tags: ['BLOCK', 'RETAIN'],
     cost: 1,
     target: 'self',
     power: { retainBlock: 8 },
     art: 'bulwark',
-    desc: 'Power: Keep up to\n8 Block between turns.',
-    up: { power: { retainBlock: 14 }, desc: 'Power: Keep up to\n14 Block between turns.' },
+    desc: 'Keep up to 8 Block\nbetween turns.',
+    up: { power: { retainBlock: 14 }, desc: 'Keep up to 14 Block\nbetween turns.' },
   },
   {
     id: 'razor_parry',
@@ -204,6 +250,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Ward',
     rarity: 'Common',
+    tags: ['BLOCK', 'RIPOSTE'],
     cost: 1,
     target: 'self',
     block: 7,
@@ -218,6 +265,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Ward',
     rarity: 'Common',
+    tags: ['BLOCK', 'STRIKE'],
     cost: 2,
     target: 'enemy',
     damage: 10,
@@ -232,6 +280,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Ward',
     rarity: 'Common',
+    tags: ['BLOCK', 'WEAK'],
     cost: 1,
     target: 'all',
     block: 6,
@@ -246,6 +295,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Ward',
     rarity: 'Rare',
+    tags: ['BLOCK', 'VULN'],
     cost: 3,
     target: 'all',
     block: 24,
@@ -262,6 +312,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Echo',
     rarity: 'Uncommon',
+    tags: ['DRAW', 'ECHO'],
     cost: 1,
     target: 'self',
     draw: 2,
@@ -276,6 +327,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Echo',
     rarity: 'Common',
+    tags: ['MULTI', 'DRAW'],
     cost: 1,
     target: 'enemy',
     damage: 4,
@@ -291,6 +343,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Echo',
     rarity: 'Rare',
+    tags: ['ENERGY', 'ECHO'],
     cost: 0,
     target: 'self',
     gainEnergy: 2,
@@ -305,6 +358,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Echo',
     rarity: 'Common',
+    tags: ['VULN', 'STRIKE'],
     cost: 1,
     target: 'enemy',
     damage: 7,
@@ -319,6 +373,7 @@ export const CARD_DEFS = [
     type: 'Skill',
     archetype: 'Echo',
     rarity: 'Uncommon',
+    tags: ['ECHO', 'RECALL'],
     cost: 0,
     target: 'self',
     recallDiscard: 1,
@@ -333,6 +388,7 @@ export const CARD_DEFS = [
     type: 'Attack',
     archetype: 'Echo',
     rarity: 'Rare',
+    tags: ['MULTI', 'ECHO'],
     cost: 2,
     target: 'enemy',
     damage: 6,
@@ -391,41 +447,48 @@ export function buildStarterDeck() {
 export function renderCardArtSvg(artKey, type) {
   const palette =
     type === 'Attack'
-      ? { p: '#ff6355', s: '#ffba6b', bg: '#26141a' }
+      ? { p: '#ff6355', s: '#ffba6b', bg: '#2b141a', g: '#4a1b22' }
       : type === 'Power'
-        ? { p: '#b87cff', s: '#f5d27a', bg: '#1e162e' }
-        : { p: '#3cd48b', s: '#52e6ff', bg: '#112426' };
+        ? { p: '#b87cff', s: '#f5d27a', bg: '#1e1633', g: '#332252' }
+        : { p: '#3cd48b', s: '#52e6ff', bg: '#11252a', g: '#183c42' };
 
   const motifs = {
-    blade: `<path d="M22 60L58 18l8 8-42 36z" fill="${palette.s}" stroke="#fff" stroke-width="1.5"/><path d="M18 54l12 12" stroke="${palette.p}" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="24" r="14" fill="none" stroke="${palette.p}" stroke-width="1.5" stroke-dasharray="4 3"/>`,
-    buckler: `<path d="M44 14l22 9v16c0 14-9.5 24.5-22 29-12.5-4.5-22-15-22-29V23l22-9z" fill="#172d2d" stroke="${palette.p}" stroke-width="3"/><circle cx="44" cy="40" r="9" fill="${palette.s}" opacity="0.85"/><path d="M44 22v36M28 40h32" stroke="#b6fff0" stroke-width="1.6" opacity="0.7"/>`,
-    spark: `<circle cx="44" cy="42" r="18" fill="${palette.p}" opacity="0.22"/><path d="M44 14c5 11 16 16 16 29a16 16 0 1 1-32 0c0-8 6-14 11-21 0 5 2 7 5 7V14z" fill="${palette.p}" stroke="${palette.s}" stroke-width="2"/>`,
-    gears: `<circle cx="34" cy="44" r="14" fill="none" stroke="${palette.s}" stroke-width="4" stroke-dasharray="5 3"/><circle cx="56" cy="30" r="10" fill="none" stroke="${palette.p}" stroke-width="3.5" stroke-dasharray="4 3"/><circle cx="34" cy="44" r="5" fill="${palette.s}"/><circle cx="56" cy="30" r="4" fill="${palette.p}"/>`,
-    lance: `<path d="M16 64L66 14" stroke="${palette.s}" stroke-width="4" stroke-linecap="round"/><path d="M68 12l-18 6 12 12z" fill="${palette.p}" stroke="#fff" stroke-width="1.2"/><path d="M26 44c6-8 16-8 24-2" fill="none" stroke="${palette.p}" stroke-width="2.5"/>`,
-    furnace: `<rect x="22" y="20" width="44" height="40" rx="6" fill="#2c1917" stroke="${palette.s}" stroke-width="2.5"/><path d="M30 56c0-14 8-22 14-26 6 4 14 12 14 26z" fill="${palette.p}"/><path d="M22 30h44" stroke="${palette.s}" stroke-width="2"/>`,
-    seal: `<circle cx="44" cy="38" r="21" fill="none" stroke="${palette.s}" stroke-width="2.2"/><polygon points="44,19 60,48 28,48" fill="none" stroke="${palette.p}" stroke-width="2.4"/><circle cx="44" cy="38" r="6" fill="${palette.p}"/>`,
-    core: `<circle cx="44" cy="38" r="20" fill="none" stroke="${palette.s}" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="44" cy="38" r="11" fill="${palette.p}"/><circle cx="44" cy="38" r="5" fill="#fff"/>`,
-    pendulum: `<path d="M44 10v30" stroke="${palette.s}" stroke-width="3"/><path d="M24 50c12 10 28 10 40 0l-6-12c-8 6-20 6-28 0z" fill="${palette.p}" stroke="#ffd79a" stroke-width="2"/>`,
-    siphon: `<path d="M24 22c14 0 14 32 28 32" fill="none" stroke="${palette.p}" stroke-width="4"/><path d="M64 22c-14 0-14 32-28 32" fill="none" stroke="${palette.s}" stroke-width="3"/><circle cx="44" cy="38" r="7" fill="#fff" opacity="0.8"/>`,
-    coil: `<path d="M28 54c0-10 32-10 32-18s-32-8-32-16 32-6 32 2" fill="none" stroke="${palette.s}" stroke-width="3.2"/><circle cx="44" cy="18" r="5" fill="${palette.p}"/>`,
-    aegis: `<circle cx="44" cy="38" r="21" fill="#132928" stroke="${palette.p}" stroke-width="3.5"/><circle cx="44" cy="38" r="12" fill="none" stroke="${palette.s}" stroke-width="2.5" stroke-dasharray="5 3"/><path d="M44 17v42M23 38h42" stroke="${palette.s}" stroke-width="1.8"/>`,
-    hammer: `<rect x="40" y="24" width="8" height="40" rx="2" fill="${palette.s}"/><rect x="24" y="16" width="40" height="16" rx="3" fill="${palette.p}" stroke="#fff" stroke-width="1.6"/>`,
-    bulwark: `<path d="M22 60V24l11-8 11 8 11-8 11 8v36z" fill="#211d38" stroke="${palette.s}" stroke-width="2.5"/><path d="M35 60V42a9 9 0 0 1 18 0v18" fill="${palette.p}" opacity="0.7"/>`,
-    parry: `<path d="M20 56L62 20" stroke="${palette.s}" stroke-width="4" stroke-linecap="round"/><path d="M24 22l40 36" stroke="${palette.p}" stroke-width="4" stroke-linecap="round"/><circle cx="43" cy="39" r="7" fill="#fff"/>`,
-    piston: `<rect x="24" y="20" width="40" height="14" rx="3" fill="${palette.s}"/><rect x="34" y="34" width="20" height="14" fill="#99aab5"/><rect x="20" y="48" width="48" height="12" rx="3" fill="${palette.p}"/>`,
-    chime: `<path d="M44 14v8M30 52c0-14 6-26 14-26s14 12 14 26z" fill="${palette.s}" stroke="#fff" stroke-width="1.6"/><path d="M22 36c-4 6-4 12 0 16M66 36c4 6 4 12 0 16" fill="none" stroke="${palette.p}" stroke-width="2.4"/>`,
-    anchor: `<path d="M44 14v42M32 24h24M24 44c0 12 9 18 20 18s20-6 20-18" fill="none" stroke="${palette.s}" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="14" r="4" fill="${palette.p}"/>`,
-    echo: `<circle cx="34" cy="38" r="14" fill="none" stroke="${palette.p}" stroke-width="2.5"/><circle cx="46" cy="38" r="14" fill="none" stroke="${palette.s}" stroke-width="2.5"/><circle cx="58" cy="38" r="14" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.7"/>`,
-    twin: `<path d="M24 54L50 18M38 58L64 22" stroke="${palette.p}" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="38" r="18" fill="none" stroke="${palette.s}" stroke-width="1.8" stroke-dasharray="4 4"/>`,
-    dynamo: `<polygon points="48,12 28,40 42,40 38,64 60,34 45,34" fill="${palette.s}" stroke="#fff" stroke-width="1.5"/>`,
-    lens: `<polygon points="44,14 64,38 44,62 24,38" fill="${palette.s}" opacity="0.28" stroke="${palette.s}" stroke-width="2.5"/><path d="M44 14v48M24 38h40" stroke="${palette.p}" stroke-width="2"/>`,
-    scroll: `<rect x="26" y="18" width="36" height="40" rx="4" fill="#252c3f" stroke="${palette.s}" stroke-width="2.2"/><path d="M33 28h22M33 37h22M33 46h15" stroke="${palette.p}" stroke-width="2.6" stroke-linecap="round"/>`,
-    surge: `<path d="M18 52c8-18 18-26 26-26s18 8 26 26" fill="none" stroke="${palette.s}" stroke-width="3"/><path d="M26 22l18 36 18-36" fill="none" stroke="${palette.p}" stroke-width="3.5" stroke-linejoin="round"/>`,
+    blade: `<circle cx="52" cy="24" r="18" fill="none" stroke="${palette.p}" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M18 62L60 16l9 9-44 39z" fill="${palette.s}" stroke="#fff" stroke-width="1.5"/><path d="M22 46l18 18" stroke="${palette.p}" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="56" r="5" fill="${palette.p}"/>`,
+    buckler: `<circle cx="44" cy="40" r="26" fill="none" stroke="${palette.s}" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M44 12l24 10v16c0 15-10 26-24 31C30 64 20 53 20 38V22l24-10z" fill="#172d2d" stroke="${palette.p}" stroke-width="3"/><circle cx="44" cy="40" r="10" fill="${palette.s}" opacity="0.9"/><path d="M44 20v40M26 40h36" stroke="#c6fff4" stroke-width="1.8" opacity="0.8"/>`,
+    spark: `<circle cx="44" cy="42" r="22" fill="${palette.p}" opacity="0.22"/><path d="M44 12c6 12 18 18 18 31a18 18 0 1 1-36 0c0-9 6-16 12-23 0 6 3 8 6 8V12z" fill="${palette.p}" stroke="${palette.s}" stroke-width="2"/><circle cx="44" cy="46" r="6" fill="#fff0c4"/>`,
+    gears: `<circle cx="33" cy="44" r="15" fill="none" stroke="${palette.s}" stroke-width="4.5" stroke-dasharray="5 3"/><circle cx="57" cy="28" r="11" fill="none" stroke="${palette.p}" stroke-width="3.8" stroke-dasharray="4 3"/><circle cx="33" cy="44" r="5" fill="${palette.s}"/><circle cx="57" cy="28" r="4" fill="${palette.p}"/><path d="M18 60c18-10 34-10 52-4" fill="none" stroke="#fff" stroke-width="1.4" opacity="0.45"/>`,
+    cascade: `<circle cx="44" cy="38" r="25" fill="${palette.p}" opacity="0.16"/><path d="M18 54c8-20 18-32 26-38 8 6 18 18 26 38z" fill="${palette.p}" opacity="0.75" stroke="${palette.s}" stroke-width="2"/><path d="M28 58c4-14 10-22 16-28 6 6 12 14 16 28z" fill="${palette.s}"/><circle cx="24" cy="26" r="3" fill="#ffd9a0"/><circle cx="64" cy="24" r="3" fill="#ffd9a0"/><circle cx="44" cy="14" r="3.5" fill="#fff"/>`,
+    lance: `<circle cx="54" cy="26" r="18" fill="none" stroke="${palette.p}" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M14 64L66 12" stroke="${palette.s}" stroke-width="4.5" stroke-linecap="round"/><path d="M70 10l-20 7 13 13z" fill="${palette.p}" stroke="#fff" stroke-width="1.3"/><path d="M24 44c8-10 18-10 26-2" fill="none" stroke="${palette.p}" stroke-width="2.6"/>`,
+    furnace: `<rect x="20" y="16" width="48" height="44" rx="7" fill="#2c1917" stroke="${palette.s}" stroke-width="2.5"/><path d="M28 56c0-15 8-24 16-28 8 4 16 13 16 28z" fill="${palette.p}"/><path d="M20 28h48" stroke="${palette.s}" stroke-width="2"/><circle cx="30" cy="22" r="2.2" fill="#fff"/><circle cx="58" cy="22" r="2.2" fill="#fff"/>`,
+    seal: `<circle cx="44" cy="38" r="23" fill="none" stroke="${palette.s}" stroke-width="2.2"/><polygon points="44,17 62,49 26,49" fill="none" stroke="${palette.p}" stroke-width="2.5"/><polygon points="44,58 60,29 28,29" fill="none" stroke="${palette.s}" stroke-width="1.5" opacity="0.7"/><circle cx="44" cy="38" r="6" fill="${palette.p}"/>`,
+    core: `<circle cx="44" cy="38" r="23" fill="none" stroke="${palette.s}" stroke-width="3" stroke-dasharray="6 4"/><circle cx="44" cy="38" r="13" fill="${palette.p}"/><circle cx="44" cy="38" r="5" fill="#fff"/>`,
+    pendulum: `<path d="M44 8v32" stroke="${palette.s}" stroke-width="3.2"/><path d="M22 50c14 12 30 12 44 0l-7-14c-9 7-21 7-30 0z" fill="${palette.p}" stroke="#ffd79a" stroke-width="2"/>`,
+    siphon: `<circle cx="44" cy="38" r="22" fill="none" stroke="${palette.s}" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M20 20c16 0 16 36 32 36" fill="none" stroke="${palette.p}" stroke-width="4.5" stroke-linecap="round"/><path d="M68 20c-16 0-16 36-32 36" fill="none" stroke="${palette.s}" stroke-width="3.5" stroke-linecap="round"/><circle cx="44" cy="38" r="8" fill="#fff" opacity="0.9"/><circle cx="44" cy="38" r="4" fill="${palette.p}"/>`,
+    coil: `<path d="M26 56c0-10 36-10 36-18s-36-8-36-16 36-6 36 2" fill="none" stroke="${palette.s}" stroke-width="3.4"/><circle cx="44" cy="16" r="6" fill="${palette.p}" stroke="#fff" stroke-width="1.2"/><path d="M20 38l8-6M68 38l-8-6" stroke="#52e6ff" stroke-width="2.2" stroke-linecap="round"/>`,
+    aegis: `<circle cx="44" cy="38" r="23" fill="#132928" stroke="${palette.p}" stroke-width="3.5"/><circle cx="44" cy="38" r="14" fill="none" stroke="${palette.s}" stroke-width="2.5" stroke-dasharray="5 3"/><path d="M44 15v46M21 38h46" stroke="${palette.s}" stroke-width="2"/><circle cx="44" cy="38" r="5" fill="#fff"/>`,
+    hammer: `<rect x="40" y="24" width="8" height="40" rx="2" fill="${palette.s}"/><rect x="22" y="14" width="44" height="18" rx="3" fill="${palette.p}" stroke="#fff" stroke-width="1.6"/>`,
+    bulwark: `<path d="M20 62V22l12-8 12 8 12-8 12 8v40z" fill="#211d38" stroke="${palette.s}" stroke-width="2.5"/><path d="M35 62V42a9 9 0 0 1 18 0v20" fill="${palette.p}" opacity="0.8"/>`,
+    parry: `<path d="M18 58L64 18" stroke="${palette.s}" stroke-width="4.5" stroke-linecap="round"/><path d="M22 20l44 38" stroke="${palette.p}" stroke-width="4.5" stroke-linecap="round"/><circle cx="43" cy="39" r="8" fill="#fff"/>`,
+    piston: `<rect x="22" y="18" width="44" height="15" rx="3" fill="${palette.s}"/><rect x="34" y="33" width="20" height="14" fill="#99aab5"/><rect x="18" y="47" width="52" height="13" rx="3" fill="${palette.p}"/>`,
+    chime: `<path d="M44 12v8M28 54c0-15 7-28 16-28s16 13 16 28z" fill="${palette.s}" stroke="#fff" stroke-width="1.6"/><path d="M20 36c-4 6-4 12 0 16M68 36c4 6 4 12 0 16" fill="none" stroke="${palette.p}" stroke-width="2.6"/>`,
+    anchor: `<path d="M44 12v46M30 24h28M22 44c0 13 10 19 22 19s22-6 22-19" fill="none" stroke="${palette.s}" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="12" r="4.5" fill="${palette.p}"/>`,
+    echo: `<circle cx="32" cy="38" r="15" fill="none" stroke="${palette.p}" stroke-width="2.6"/><circle cx="44" cy="38" r="15" fill="none" stroke="${palette.s}" stroke-width="2.6"/><circle cx="56" cy="38" r="15" fill="none" stroke="#fff" stroke-width="1.8" opacity="0.85"/>`,
+    twin: `<circle cx="44" cy="38" r="22" fill="none" stroke="${palette.s}" stroke-width="2" stroke-dasharray="4 4"/><path d="M22 56L50 16M38 60L66 20" stroke="${palette.p}" stroke-width="4.5" stroke-linecap="round"/><circle cx="44" cy="38" r="5" fill="#fff"/>`,
+    dynamo: `<polygon points="48,10 26,40 42,40 38,66 62,33 45,33" fill="${palette.s}" stroke="#fff" stroke-width="1.6"/>`,
+    lens: `<polygon points="44,12 66,38 44,64 22,38" fill="${palette.s}" opacity="0.32" stroke="${palette.s}" stroke-width="2.5"/><path d="M44 12v52M22 38h44" stroke="${palette.p}" stroke-width="2.2"/>`,
+    scroll: `<rect x="24" y="16" width="40" height="44" rx="4" fill="#252c3f" stroke="${palette.s}" stroke-width="2.4"/><path d="M32 27h24M32 37h24M32 47h16" stroke="${palette.p}" stroke-width="2.8" stroke-linecap="round"/>`,
+    surge: `<path d="M16 54c8-20 18-28 28-28s20 8 28 28" fill="none" stroke="${palette.s}" stroke-width="3"/><path d="M24 20l20 38 20-38" fill="none" stroke="${palette.p}" stroke-width="3.6" stroke-linejoin="round"/>`,
   };
 
-  return `<svg viewBox="0 0 88 72" class="card-art-svg" aria-hidden="true">
-    <rect x="2" y="2" width="84" height="68" rx="6" fill="${palette.bg}"/>
-    <circle cx="44" cy="38" r="28" fill="${palette.p}" opacity="0.08"/>
+  return `<svg viewBox="0 0 88 74" class="card-art-svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="artGlow_${artKey}_${type}" cx="50%" cy="48%" r="55%">
+        <stop offset="0%" stop-color="${palette.g}"/>
+        <stop offset="100%" stop-color="${palette.bg}"/>
+      </radialGradient>
+    </defs>
+    <rect x="1" y="1" width="86" height="72" rx="6" fill="url(#artGlow_${artKey}_${type})"/>
+    <circle cx="44" cy="38" r="30" fill="${palette.p}" opacity="0.1"/>
     ${motifs[artKey] || motifs.blade}
   </svg>`;
 }

@@ -14,43 +14,74 @@ function escapeHtml(str) {
     .replaceAll('"', '&quot;');
 }
 
-function formatIntentBadge(enemy) {
+function calcIncomingPreview(enemy, playerBlock) {
+  const it = enemy.intent;
+  if (!it || (!it.value && it.kind !== 'multi')) return null;
+  let perHit = (it.value || 0) + enemy.strength;
+  if (enemy.weak > 0) perHit = Math.floor(perHit * 0.75);
+  perHit = Math.max(0, perHit);
+  const hits = it.hits || 1;
+  const total = perHit * hits;
+  const unblocked = Math.max(0, total - playerBlock);
+  return { perHit, hits, total, unblocked };
+}
+
+function formatIntentBadge(enemy, playerBlock) {
   const it = enemy.intent;
   if (!it) return '';
   let dmg = (it.value || 0) + enemy.strength;
   if (enemy.weak > 0) dmg = Math.floor(dmg * 0.75);
   dmg = Math.max(0, dmg);
 
+  const preview = calcIncomingPreview(enemy, playerBlock);
+  const previewTip = preview
+    ? preview.unblocked === 0
+      ? `Blocked by your ${playerBlock} Block`
+      : `${preview.total} incoming (${preview.unblocked} unblocked)`
+    : it.label;
+
+  const netChip =
+    preview && preview.total > 0
+      ? preview.unblocked === 0
+        ? `<span class="intent-net net-safe">BLOCKED</span>`
+        : `<span class="intent-net net-warn">-${preview.unblocked} HP</span>`
+      : '';
+
   if (it.kind === 'multi') {
-    return `<div class="intent-pill intent-attack" title="${escapeHtml(it.label)}">
+    return `<div class="intent-pill intent-attack" title="${escapeHtml(it.label)}: ${escapeHtml(previewTip)}">
       <span class="intent-icon">⚔</span><span class="intent-val">${dmg}×${it.hits}</span>
       <span class="intent-sub">${escapeHtml(it.label)}</span>
+      ${netChip}
     </div>`;
   }
   if (it.kind === 'defend') {
     const buffStr = it.buffStrength ? ` +⚡${it.buffStrength}` : '';
-    return `<div class="intent-pill intent-defend" title="${escapeHtml(it.label)}">
+    return `<div class="intent-pill intent-defend" title="${escapeHtml(it.label)}: Gains ${it.block} Block${it.buffStrength ? ` and +${it.buffStrength} Str` : ''}">
       <span class="intent-icon">🛡</span><span class="intent-val">${it.block}${buffStr}</span>
       <span class="intent-sub">${escapeHtml(it.label)}</span>
     </div>`;
   }
   if (it.kind === 'burn') {
-    return `<div class="intent-pill intent-burn" title="${escapeHtml(it.label)}">
-      <span class="intent-icon">🔥</span><span class="intent-val">${dmg} + ${it.burn}B</span>
+    const blk = it.block ? `🛡${it.block} + ` : '';
+    return `<div class="intent-pill intent-burn" title="${escapeHtml(it.label)}: ${escapeHtml(previewTip)} + ${it.burn} Burn">
+      <span class="intent-icon">🔥</span><span class="intent-val">${blk}${dmg} + ${it.burn}B</span>
       <span class="intent-sub">${escapeHtml(it.label)}</span>
+      ${netChip}
     </div>`;
   }
   if (it.kind === 'debuff') {
     const deb = it.weak ? `Wk ${it.weak}` : `Vl ${it.vulnerable}`;
-    return `<div class="intent-pill intent-debuff" title="${escapeHtml(it.label)}">
+    return `<div class="intent-pill intent-debuff" title="${escapeHtml(it.label)}: ${escapeHtml(previewTip)}">
       <span class="intent-icon">⚠</span><span class="intent-val">${dmg} + ${deb}</span>
       <span class="intent-sub">${escapeHtml(it.label)}</span>
+      ${netChip}
     </div>`;
   }
   const blk = it.block ? ` 🛡${it.block}` : '';
-  return `<div class="intent-pill intent-attack" title="${escapeHtml(it.label)}">
+  return `<div class="intent-pill intent-attack" title="${escapeHtml(it.label)}: ${escapeHtml(previewTip)}">
     <span class="intent-icon">⚔</span><span class="intent-val">${dmg}${blk}</span>
     <span class="intent-sub">${escapeHtml(it.label)}</span>
+    ${netChip}
   </div>`;
 }
 
@@ -61,6 +92,10 @@ export function renderCardHtml(card, opts = {}) {
   const upClass = card.upgraded ? 'card-upgraded' : '';
   const discounted = effectiveCost < card.cost ? 'cost-discounted' : '';
   const descLines = escapeHtml(card.desc).replaceAll('\n', '<br>');
+  const tags = (card.tags || [])
+    .slice(0, 2)
+    .map((t) => `<span class="kw-tag kw-${t.toLowerCase()}">${escapeHtml(t)}</span>`)
+    .join('');
 
   return `<button class="game-card ${typeClass} ${stateClass} ${upClass}" data-card-uid="${card.uid}" ${index !== null ? `data-hand-index="${index}"` : ''}>
     <div class="card-cost ${discounted}">${effectiveCost}</div>
@@ -68,7 +103,10 @@ export function renderCardHtml(card, opts = {}) {
     ${badge ? `<div class="card-price-tag">${escapeHtml(badge)}</div>` : ''}
     <div class="card-title">${escapeHtml(card.name)}</div>
     <div class="card-art-frame">${renderCardArtSvg(card.art, card.type)}</div>
-    <div class="card-type-pill">${card.type.toUpperCase()}</div>
+    <div class="card-tags-row">
+      <span class="card-type-pill">${card.type.toUpperCase()}</span>
+      ${tags}
+    </div>
     <div class="card-desc">${descLines}</div>
   </button>`;
 }
@@ -76,28 +114,31 @@ export function renderCardHtml(card, opts = {}) {
 export function renderGame(rootEl, state) {
   const { run, screen, combat, draft, forge, shop, modal } = state;
 
-  // Top HUD Bar
-  const relicHtml = run.relics
-    .map((id) => {
-      const r = getRelicById(id);
-      return `<div class="hud-relic" title="${escapeHtml(r.name)}: ${escapeHtml(r.desc)}">
-        ${renderRelicSvg(r.icon, r.color)}
-        <span class="relic-tip">${escapeHtml(r.name)} — ${escapeHtml(r.short)}</span>
-      </div>`;
-    })
-    .join('');
+  // Labeled Vault Route Mini-Map (always readable even on shrunk contact sheets)
+  const routeSlots = [
+    { idx: 0, icon: '⚔', label: 'Start' },
+    { idx: 1, icon: '💎', label: 'Shop' },
+    { idx: 2, icon: '🔥', label: 'Forge' },
+    { idx: 3, icon: '💀', label: 'Elite' },
+    { idx: 4, icon: '⚔', label: 'Vault' },
+    { idx: 5, icon: '👑', label: 'BOSS' },
+  ];
 
-  // Room Progression Breadcrumb in HUD (shows route state at a glance!)
-  const breadcrumbHtml = run.map.rows
-    .map((row, idx) => {
+  const breadcrumbHtml = routeSlots
+    .map((slot) => {
+      const row = run.map.rows[slot.idx] || [];
       const visitedInRow = row.find((n) => run.map.visitedIds.includes(n.id));
       const isCurrent = row.some((n) => n.id === run.map.currentNodeId);
-      const isBoss = idx === run.map.rows.length - 1;
-      const cls = isCurrent ? 'crumb-current' : visitedInRow ? 'crumb-done' : isBoss ? 'crumb-boss' : 'crumb-next';
-      const icon = isBoss ? '👑' : visitedInRow ? NODE_META[visitedInRow.type].icon : isCurrent ? '⚔' : '◆';
-      return `<span class="crumb-node ${cls}" title="Tier ${idx + 1}">${icon}</span>`;
+      const isDone = visitedInRow && !isCurrent;
+      const isBoss = slot.idx === 5;
+      const cls = isCurrent ? 'crumb-current' : isDone ? 'crumb-done' : isBoss ? 'crumb-boss' : 'crumb-next';
+      const icon = isDone ? '✓' : visitedInRow ? NODE_META[visitedInRow.type].icon : slot.icon;
+      const lbl = visitedInRow ? NODE_META[visitedInRow.type].short : slot.label;
+      return `<span class="crumb-node ${cls}" title="Tier ${slot.idx + 1}: ${lbl}">
+        <span class="crumb-ico">${icon}</span><span class="crumb-txt">${lbl}</span>
+      </span>`;
     })
-    .join('<span class="crumb-line"></span>');
+    .join('<span class="crumb-arrow">›</span>');
 
   const topHud = `<header class="top-hud">
     <div class="hud-left">
@@ -110,17 +151,15 @@ export function renderGame(rootEl, state) {
       </div>
       <div class="hud-stat hp-stat" title="Archivist Health">
         <span class="stat-icon">❤</span>
-        <span class="stat-val">${run.hp} / ${run.maxHp}</span>
+        <span class="stat-val">${run.hp}/${run.maxHp}</span>
       </div>
       <div class="hud-stat gold-stat" title="Arcane Gold">
         <span class="stat-icon">🪙</span>
         <span class="stat-val">${run.gold}g</span>
       </div>
-      <div class="hud-relics">${relicHtml}</div>
     </div>
 
     <div class="hud-center" title="Vault Route Progress (Tier ${run.tier + 1}/6)">
-      <div class="crumb-label">VAULT ROUTE</div>
       <div class="crumb-track">${breadcrumbHtml}</div>
     </div>
 
@@ -137,6 +176,40 @@ export function renderGame(rootEl, state) {
       <button class="hud-btn hud-btn-ghost" data-action="new-run" title="Start Fresh Run">↻</button>
     </div>
   </header>`;
+
+  // Visible Relic Synergy Strip + Resonance Combo Meter
+  const relicPillsHtml = run.relics
+    .map((id) => {
+      const r = getRelicById(id);
+      return `<div class="relic-pill" title="${escapeHtml(r.name)}: ${escapeHtml(r.desc)}">
+        ${renderRelicSvg(r.icon, r.color)}
+        <span class="relic-pill-name">${escapeHtml(r.name)}</span>
+        <span class="relic-pill-fx">${escapeHtml(r.short)}</span>
+      </div>`;
+    })
+    .join('');
+
+  const resonanceHtml =
+    screen === 'combat' && combat
+      ? `<div class="resonance-meter ${combat.resonanceTriggeredThisTurn ? 'res-active' : ''}" title="Play 3 cards in one turn for +1 Energy and +3 Burn to ALL enemies">
+          <span class="res-icon">⚡</span>
+          <span class="res-label">${
+            combat.resonanceTriggeredThisTurn
+              ? 'RESONANCE ACTIVE (+1⚡, +3🔥)'
+              : `RESONANCE ${Math.min(3, combat.cardsPlayedThisTurn)}/3`
+          }</span>
+          <span class="res-pips">
+            <i class="${combat.cardsPlayedThisTurn >= 1 ? 'pip-on' : ''}"></i>
+            <i class="${combat.cardsPlayedThisTurn >= 2 ? 'pip-on' : ''}"></i>
+            <i class="${combat.cardsPlayedThisTurn >= 3 ? 'pip-on' : ''}"></i>
+          </span>
+        </div>`
+      : '';
+
+  const subBar = `<div class="sub-hud-strip">
+    <div class="relic-ribbon">${relicPillsHtml}</div>
+    ${resonanceHtml}
+  </div>`;
 
   let bodyHtml = '';
 
@@ -159,7 +232,7 @@ export function renderGame(rootEl, state) {
     modalHtml = renderPileModal(modal);
   }
 
-  rootEl.innerHTML = `<div class="app-shell">${topHud}<main class="main-stage">${bodyHtml}</main>${modalHtml}</div>`;
+  rootEl.innerHTML = `<div class="app-shell">${topHud}${subBar}<main class="main-stage">${bodyHtml}</main>${modalHtml}</div>`;
 }
 
 function renderCombatScreen(run, combat) {
@@ -177,7 +250,7 @@ function renderCombatScreen(run, combat) {
 
       const statuses = [
         enemy.burn > 0 ? `<span class="status-pill st-burn">🔥 Burn ${enemy.burn}</span>` : '',
-        enemy.vulnerable > 0 ? `<span class="status-pill st-vuln">⚠ Vuln ${enemy.vulnerable}</span>` : '',
+        enemy.vulnerable > 0 ? `<span class="status-pill st-vuln">💥 Vuln ${enemy.vulnerable}</span>` : '',
         enemy.weak > 0 ? `<span class="status-pill st-weak">💢 Weak ${enemy.weak}</span>` : '',
         enemy.strength > 0 ? `<span class="status-pill st-str">⚡ +${enemy.strength} Str</span>` : '',
       ]
@@ -186,7 +259,7 @@ function renderCombatScreen(run, combat) {
 
       return `<div class="enemy-slot ${selected ? 'enemy-targeted' : ''} ${dead ? 'enemy-dead' : ''}" data-enemy-uid="${enemy.uid}">
         <div class="popup-layer">${popups}</div>
-        ${!dead ? formatIntentBadge(enemy) : '<div class="intent-pill intent-dead">DESTROYED</div>'}
+        ${!dead ? formatIntentBadge(enemy, combat.playerBlock) : '<div class="intent-pill intent-dead">DESTROYED</div>'}
         <div class="enemy-sprite-wrap ${enemy.tier === 'boss' ? 'boss-sprite-wrap' : ''}">
           ${selected ? '<div class="target-reticle"></div>' : ''}
           ${renderEnemySvg(enemy.sprite)}
@@ -238,15 +311,31 @@ function renderCombatScreen(run, combat) {
 
   return `<div class="combat-screen">
     <div class="arena-backdrop">
-      <svg class="arena-astrolabe" viewBox="0 0 600 300" aria-hidden="true">
-        <circle cx="300" cy="180" r="155" fill="none" stroke="rgba(212,168,79,0.12)" stroke-width="2" stroke-dasharray="10 8"/>
-        <circle cx="300" cy="180" r="118" fill="none" stroke="rgba(56,228,255,0.09)" stroke-width="1.5" stroke-dasharray="4 6"/>
-        <path d="M60 278 Q300 228 540 278" fill="none" stroke="rgba(212,168,79,0.22)" stroke-width="2"/>
+      <svg class="arena-arch-bg" viewBox="0 0 1280 390" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="vaultLantern" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="rgba(212,168,79,0.16)"/>
+            <stop offset="100%" stop-color="rgba(12,15,24,0)"/>
+          </radialGradient>
+        </defs>
+        <rect width="1280" height="390" fill="url(#vaultLantern)"/>
+        <!-- Gothic Archive Pillars & Arches -->
+        <path d="M120 390V120Q220 20 320 120V390M440 390V90Q640 -10 840 90V390M960 390V120Q1060 20 1160 120V390" fill="none" stroke="rgba(212,168,79,0.14)" stroke-width="2.5"/>
+        <!-- Giant Clockwork Astrolabe -->
+        <circle cx="640" cy="185" r="148" fill="none" stroke="rgba(212,168,79,0.16)" stroke-width="3" stroke-dasharray="12 8"/>
+        <circle cx="640" cy="185" r="112" fill="none" stroke="rgba(56,228,255,0.12)" stroke-width="2" stroke-dasharray="5 6"/>
+        <circle cx="640" cy="185" r="68" fill="none" stroke="rgba(212,168,79,0.14)" stroke-width="2"/>
+        <!-- Vault Stone Floor Pedestal Arc -->
+        <path d="M70 355 Q640 295 1210 355" fill="none" stroke="rgba(212,168,79,0.28)" stroke-width="2.5"/>
+        <ellipse cx="235" cy="340" rx="115" ry="18" fill="rgba(56,228,255,0.06)" stroke="rgba(56,228,255,0.2)" stroke-width="1.5"/>
+        <ellipse cx="940" cy="340" rx="220" ry="22" fill="rgba(255,99,85,0.06)" stroke="rgba(255,99,85,0.2)" stroke-width="1.5"/>
       </svg>
+
       <div class="turn-banner">
         <span class="turn-pill">TURN ${combat.turn}</span>
         <span class="log-pill">${escapeHtml(lastLog)}</span>
       </div>
+
       <div class="combatants-row">
         <div class="player-slot">
           <div class="popup-layer">${playerPopupHtml}</div>
@@ -254,13 +343,13 @@ function renderCombatScreen(run, combat) {
           <div class="actor-plate player-plate">
             <div class="actor-name-row">
               <span class="actor-name">Vault Archivist</span>
+              ${combat.playerBlock > 0 ? `<span class="block-shield-top">🛡 ${combat.playerBlock} Block</span>` : ''}
             </div>
             <div class="hp-bar-row">
               <div class="hp-bar-track">
                 <div class="hp-bar-fill player-hp-fill" style="width:${playerHpPct}%"></div>
                 <span class="hp-bar-text">${run.hp} / ${run.maxHp}</span>
               </div>
-              ${combat.playerBlock > 0 ? `<div class="block-shield">🛡 ${combat.playerBlock}</div>` : ''}
             </div>
             <div class="status-row">${playerStatuses}</div>
           </div>
@@ -277,7 +366,7 @@ function renderCombatScreen(run, combat) {
           <div class="energy-num">${combat.energy}<span class="energy-slash">/${combat.maxEnergy}</span></div>
           <div class="energy-lbl">ENERGY</div>
         </div>
-        <button class="pile-btn draw-pile-btn" data-action="inspect-draw" title="Inspect Draw Pile">
+        <button class="pile-btn draw-pile-btn" data-action="inspect-draw" title="Click to inspect Draw Pile">
           <span class="pile-count">${combat.drawPile.length}</span>
           <span class="pile-label">DRAW</span>
         </button>
@@ -287,11 +376,11 @@ function renderCombatScreen(run, combat) {
 
       <div class="deck-right-cluster">
         <div class="pile-pair">
-          <button class="pile-btn discard-pile-btn" data-action="inspect-discard" title="Inspect Discard Pile">
+          <button class="pile-btn discard-pile-btn" data-action="inspect-discard" title="Click to inspect Discard Pile">
             <span class="pile-count">${combat.discardPile.length}</span>
             <span class="pile-label">DISCARD</span>
           </button>
-          <button class="pile-btn exhaust-pile-btn" data-action="inspect-exhaust" title="Inspect Exhaust Pile">
+          <button class="pile-btn exhaust-pile-btn" data-action="inspect-exhaust" title="Click to inspect Exhaust Pile">
             <span class="pile-count">${combat.exhaustPile.length}</span>
             <span class="pile-label">EXHAUST</span>
           </button>
@@ -308,11 +397,11 @@ function renderCombatScreen(run, combat) {
 function renderMapScreen(run) {
   const reachable = new Set(getReachableNodeIds(run.map));
   const width = 820;
-  const height = 520;
+  const height = 470;
 
   const nodePos = (node) => {
     const x = 170 + node.col * 240;
-    const y = 455 - node.row * 78;
+    const y = 415 - node.row * 72;
     return { x, y };
   };
 
