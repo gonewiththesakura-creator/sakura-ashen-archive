@@ -1,0 +1,550 @@
+// Full DOM + SVG renderer for Combat, Map, Draft, Forge, Merchant, Deck Modal, and Run Summary.
+
+import { renderCardArtSvg } from './cards.js';
+import { getCardEffectiveCost } from './combat.js';
+import { renderEnemySvg, renderPlayerSvg } from './enemies.js';
+import { NODE_META, getReachableNodeIds } from './map.js';
+import { getRelicById, renderRelicSvg } from './relics.js';
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function formatIntentBadge(enemy) {
+  const it = enemy.intent;
+  if (!it) return '';
+  let dmg = (it.value || 0) + enemy.strength;
+  if (enemy.weak > 0) dmg = Math.floor(dmg * 0.75);
+  dmg = Math.max(0, dmg);
+
+  if (it.kind === 'multi') {
+    return `<div class="intent-pill intent-attack" title="${escapeHtml(it.label)}">
+      <span class="intent-icon">⚔</span><span class="intent-val">${dmg}×${it.hits}</span>
+      <span class="intent-sub">${escapeHtml(it.label)}</span>
+    </div>`;
+  }
+  if (it.kind === 'defend') {
+    const buffStr = it.buffStrength ? ` +⚡${it.buffStrength}` : '';
+    return `<div class="intent-pill intent-defend" title="${escapeHtml(it.label)}">
+      <span class="intent-icon">🛡</span><span class="intent-val">${it.block}${buffStr}</span>
+      <span class="intent-sub">${escapeHtml(it.label)}</span>
+    </div>`;
+  }
+  if (it.kind === 'burn') {
+    return `<div class="intent-pill intent-burn" title="${escapeHtml(it.label)}">
+      <span class="intent-icon">🔥</span><span class="intent-val">${dmg} + ${it.burn}B</span>
+      <span class="intent-sub">${escapeHtml(it.label)}</span>
+    </div>`;
+  }
+  if (it.kind === 'debuff') {
+    const deb = it.weak ? `Wk ${it.weak}` : `Vl ${it.vulnerable}`;
+    return `<div class="intent-pill intent-debuff" title="${escapeHtml(it.label)}">
+      <span class="intent-icon">⚠</span><span class="intent-val">${dmg} + ${deb}</span>
+      <span class="intent-sub">${escapeHtml(it.label)}</span>
+    </div>`;
+  }
+  const blk = it.block ? ` 🛡${it.block}` : '';
+  return `<div class="intent-pill intent-attack" title="${escapeHtml(it.label)}">
+    <span class="intent-icon">⚔</span><span class="intent-val">${dmg}${blk}</span>
+    <span class="intent-sub">${escapeHtml(it.label)}</span>
+  </div>`;
+}
+
+export function renderCardHtml(card, opts = {}) {
+  const { playable = false, effectiveCost = card.cost, index = null, clickable = false, badge = '' } = opts;
+  const typeClass = `card-type-${card.type.toLowerCase()}`;
+  const stateClass = playable ? 'card-playable' : clickable ? 'card-selectable' : 'card-dim';
+  const upClass = card.upgraded ? 'card-upgraded' : '';
+  const discounted = effectiveCost < card.cost ? 'cost-discounted' : '';
+  const descLines = escapeHtml(card.desc).replaceAll('\n', '<br>');
+
+  return `<button class="game-card ${typeClass} ${stateClass} ${upClass}" data-card-uid="${card.uid}" ${index !== null ? `data-hand-index="${index}"` : ''}>
+    <div class="card-cost ${discounted}">${effectiveCost}</div>
+    ${index !== null ? `<div class="card-hotkey">${index + 1}</div>` : ''}
+    ${badge ? `<div class="card-price-tag">${escapeHtml(badge)}</div>` : ''}
+    <div class="card-title">${escapeHtml(card.name)}</div>
+    <div class="card-art-frame">${renderCardArtSvg(card.art, card.type)}</div>
+    <div class="card-type-pill">${card.type.toUpperCase()}</div>
+    <div class="card-desc">${descLines}</div>
+  </button>`;
+}
+
+export function renderGame(rootEl, state) {
+  const { run, screen, combat, draft, forge, shop, modal } = state;
+
+  // Top HUD Bar
+  const relicHtml = run.relics
+    .map((id) => {
+      const r = getRelicById(id);
+      return `<div class="hud-relic" title="${escapeHtml(r.name)}: ${escapeHtml(r.desc)}">
+        ${renderRelicSvg(r.icon, r.color)}
+        <span class="relic-tip">${escapeHtml(r.name)} — ${escapeHtml(r.short)}</span>
+      </div>`;
+    })
+    .join('');
+
+  // Room Progression Breadcrumb in HUD (shows route state at a glance!)
+  const breadcrumbHtml = run.map.rows
+    .map((row, idx) => {
+      const visitedInRow = row.find((n) => run.map.visitedIds.includes(n.id));
+      const isCurrent = row.some((n) => n.id === run.map.currentNodeId);
+      const isBoss = idx === run.map.rows.length - 1;
+      const cls = isCurrent ? 'crumb-current' : visitedInRow ? 'crumb-done' : isBoss ? 'crumb-boss' : 'crumb-next';
+      const icon = isBoss ? '👑' : visitedInRow ? NODE_META[visitedInRow.type].icon : isCurrent ? '⚔' : '◆';
+      return `<span class="crumb-node ${cls}" title="Tier ${idx + 1}">${icon}</span>`;
+    })
+    .join('<span class="crumb-line"></span>');
+
+  const topHud = `<header class="top-hud">
+    <div class="hud-left">
+      <div class="brand-badge">
+        <span class="brand-gear">⚙</span>
+        <div>
+          <div class="brand-title">ASHEN ARCHIVE</div>
+          <div class="brand-sub">Clockwork Grimoire</div>
+        </div>
+      </div>
+      <div class="hud-stat hp-stat" title="Archivist Health">
+        <span class="stat-icon">❤</span>
+        <span class="stat-val">${run.hp} / ${run.maxHp}</span>
+      </div>
+      <div class="hud-stat gold-stat" title="Arcane Gold">
+        <span class="stat-icon">🪙</span>
+        <span class="stat-val">${run.gold}g</span>
+      </div>
+      <div class="hud-relics">${relicHtml}</div>
+    </div>
+
+    <div class="hud-center" title="Vault Route Progress (Tier ${run.tier + 1}/6)">
+      <div class="crumb-label">VAULT ROUTE</div>
+      <div class="crumb-track">${breadcrumbHtml}</div>
+    </div>
+
+    <div class="hud-right">
+      <button class="hud-btn" data-action="toggle-deck" title="Inspect Deck [D]">
+        <span>📚 Deck</span><span class="pill-count">${run.deck.length}</span>
+      </button>
+      <button class="hud-btn ${screen === 'map' ? 'hud-btn-active' : ''}" data-action="toggle-map" title="View Route Map [M]">
+        <span>🗺 Map</span>
+      </button>
+      <button class="hud-btn" data-action="toggle-mute" title="Toggle Sound">
+        ${state.muted ? '🔇' : '🔊'}
+      </button>
+      <button class="hud-btn hud-btn-ghost" data-action="new-run" title="Start Fresh Run">↻</button>
+    </div>
+  </header>`;
+
+  let bodyHtml = '';
+
+  if (screen === 'combat' && combat) {
+    bodyHtml = renderCombatScreen(run, combat);
+  } else if (screen === 'map') {
+    bodyHtml = renderMapScreen(run);
+  } else if (screen === 'draft' && draft) {
+    bodyHtml = renderDraftScreen(run, draft);
+  } else if (screen === 'forge' && forge) {
+    bodyHtml = renderForgeScreen(run, forge);
+  } else if (screen === 'shop' && shop) {
+    bodyHtml = renderShopScreen(run, shop);
+  } else if (screen === 'summary') {
+    bodyHtml = renderSummaryScreen(run, state.victory);
+  }
+
+  let modalHtml = '';
+  if (modal) {
+    modalHtml = renderPileModal(modal);
+  }
+
+  rootEl.innerHTML = `<div class="app-shell">${topHud}<main class="main-stage">${bodyHtml}</main>${modalHtml}</div>`;
+}
+
+function renderCombatScreen(run, combat) {
+  const playerPopups = combat.popups.filter((p) => p.targetUid === 'player');
+  const enemyCards = combat.enemies
+    .map((enemy) => {
+      const dead = enemy.hp <= 0;
+      const selected = enemy.uid === combat.selectedTargetUid && !dead;
+      const hpPct = Math.max(0, Math.round((enemy.hp / enemy.maxHp) * 100));
+      const popups = combat.popups
+        .filter((p) => p.targetUid === enemy.uid)
+        .slice(-3)
+        .map((p) => `<div class="float-popup popup-${p.tone}">${escapeHtml(p.text)}</div>`)
+        .join('');
+
+      const statuses = [
+        enemy.burn > 0 ? `<span class="status-pill st-burn">🔥 Burn ${enemy.burn}</span>` : '',
+        enemy.vulnerable > 0 ? `<span class="status-pill st-vuln">⚠ Vuln ${enemy.vulnerable}</span>` : '',
+        enemy.weak > 0 ? `<span class="status-pill st-weak">💢 Weak ${enemy.weak}</span>` : '',
+        enemy.strength > 0 ? `<span class="status-pill st-str">⚡ +${enemy.strength} Str</span>` : '',
+      ]
+        .filter(Boolean)
+        .join('');
+
+      return `<div class="enemy-slot ${selected ? 'enemy-targeted' : ''} ${dead ? 'enemy-dead' : ''}" data-enemy-uid="${enemy.uid}">
+        <div class="popup-layer">${popups}</div>
+        ${!dead ? formatIntentBadge(enemy) : '<div class="intent-pill intent-dead">DESTROYED</div>'}
+        <div class="enemy-sprite-wrap ${enemy.tier === 'boss' ? 'boss-sprite-wrap' : ''}">
+          ${selected ? '<div class="target-reticle"></div>' : ''}
+          ${renderEnemySvg(enemy.sprite)}
+        </div>
+        <div class="actor-plate enemy-plate">
+          <div class="actor-name-row">
+            <span class="actor-name">${escapeHtml(enemy.name)}</span>
+            ${enemy.tier !== 'normal' ? `<span class="tier-badge tier-${enemy.tier}">${enemy.tier.toUpperCase()}</span>` : ''}
+          </div>
+          <div class="hp-bar-row">
+            <div class="hp-bar-track">
+              <div class="hp-bar-fill enemy-hp-fill" style="width:${hpPct}%"></div>
+              <span class="hp-bar-text">${enemy.hp} / ${enemy.maxHp}</span>
+            </div>
+            ${enemy.block > 0 ? `<div class="block-shield">🛡 ${enemy.block}</div>` : ''}
+          </div>
+          <div class="status-row">${statuses}</div>
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  const playerHpPct = Math.max(0, Math.round((run.hp / run.maxHp) * 100));
+  const playerStatuses = [
+    combat.playerRiposte > 0 ? `<span class="status-pill st-riposte">⚔ Riposte ${combat.playerRiposte}</span>` : '',
+    combat.energyPerTurnBonus > 0 ? `<span class="status-pill st-str">⚙ Overclock +${combat.energyPerTurnBonus}⚡</span>` : '',
+    combat.retainBlockCap > 0 ? `<span class="status-pill st-block">🛡 Bulwark ${combat.retainBlockCap}</span>` : '',
+    combat.nextCardDiscount > 0 ? `<span class="status-pill st-echo">✨ Next -${combat.nextCardDiscount}⚡</span>` : '',
+  ]
+    .filter(Boolean)
+    .join('');
+
+  const playerPopupHtml = playerPopups
+    .slice(-3)
+    .map((p) => `<div class="float-popup popup-${p.tone}">${escapeHtml(p.text)}</div>`)
+    .join('');
+
+  const handHtml = combat.hand
+    .map((card, i) => {
+      const cost = getCardEffectiveCost(card, combat);
+      const playable = combat.phase === 'player' && combat.energy >= cost;
+      return `<div class="hand-slot" style="--idx:${i};--total:${combat.hand.length}">
+        ${renderCardHtml(card, { playable, effectiveCost: cost, index: i })}
+      </div>`;
+    })
+    .join('');
+
+  const lastLog = combat.combatLog[combat.combatLog.length - 1] || '';
+
+  return `<div class="combat-screen">
+    <div class="arena-backdrop">
+      <svg class="arena-astrolabe" viewBox="0 0 600 300" aria-hidden="true">
+        <circle cx="300" cy="180" r="155" fill="none" stroke="rgba(212,168,79,0.12)" stroke-width="2" stroke-dasharray="10 8"/>
+        <circle cx="300" cy="180" r="118" fill="none" stroke="rgba(56,228,255,0.09)" stroke-width="1.5" stroke-dasharray="4 6"/>
+        <path d="M60 278 Q300 228 540 278" fill="none" stroke="rgba(212,168,79,0.22)" stroke-width="2"/>
+      </svg>
+      <div class="turn-banner">
+        <span class="turn-pill">TURN ${combat.turn}</span>
+        <span class="log-pill">${escapeHtml(lastLog)}</span>
+      </div>
+      <div class="combatants-row">
+        <div class="player-slot">
+          <div class="popup-layer">${playerPopupHtml}</div>
+          <div class="player-sprite-wrap">${renderPlayerSvg()}</div>
+          <div class="actor-plate player-plate">
+            <div class="actor-name-row">
+              <span class="actor-name">Vault Archivist</span>
+            </div>
+            <div class="hp-bar-row">
+              <div class="hp-bar-track">
+                <div class="hp-bar-fill player-hp-fill" style="width:${playerHpPct}%"></div>
+                <span class="hp-bar-text">${run.hp} / ${run.maxHp}</span>
+              </div>
+              ${combat.playerBlock > 0 ? `<div class="block-shield">🛡 ${combat.playerBlock}</div>` : ''}
+            </div>
+            <div class="status-row">${playerStatuses}</div>
+          </div>
+        </div>
+
+        <div class="enemies-group">${enemyCards}</div>
+      </div>
+    </div>
+
+    <div class="command-deck">
+      <div class="deck-left-cluster">
+        <div class="energy-orb" title="Current / Max Energy">
+          <div class="energy-ring"></div>
+          <div class="energy-num">${combat.energy}<span class="energy-slash">/${combat.maxEnergy}</span></div>
+          <div class="energy-lbl">ENERGY</div>
+        </div>
+        <button class="pile-btn draw-pile-btn" data-action="inspect-draw" title="Inspect Draw Pile">
+          <span class="pile-count">${combat.drawPile.length}</span>
+          <span class="pile-label">DRAW</span>
+        </button>
+      </div>
+
+      <div class="hand-fan">${handHtml}</div>
+
+      <div class="deck-right-cluster">
+        <div class="pile-pair">
+          <button class="pile-btn discard-pile-btn" data-action="inspect-discard" title="Inspect Discard Pile">
+            <span class="pile-count">${combat.discardPile.length}</span>
+            <span class="pile-label">DISCARD</span>
+          </button>
+          <button class="pile-btn exhaust-pile-btn" data-action="inspect-exhaust" title="Inspect Exhaust Pile">
+            <span class="pile-count">${combat.exhaustPile.length}</span>
+            <span class="pile-label">EXHAUST</span>
+          </button>
+        </div>
+        <button class="end-turn-btn" data-action="end-turn" ${combat.phase !== 'player' ? 'disabled' : ''}>
+          <span class="end-turn-main">END TURN</span>
+          <span class="end-turn-key">[E]</span>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMapScreen(run) {
+  const reachable = new Set(getReachableNodeIds(run.map));
+  const width = 820;
+  const height = 520;
+
+  const nodePos = (node) => {
+    const x = 170 + node.col * 240;
+    const y = 455 - node.row * 78;
+    return { x, y };
+  };
+
+  let edgesSvg = '';
+  for (const row of run.map.rows) {
+    for (const node of row) {
+      const from = nodePos(node);
+      for (const nextId of node.next) {
+        const target = run.map.rows.flat().find((n) => n.id === nextId);
+        if (!target) continue;
+        const to = nodePos(target);
+        const travelled = run.map.visitedIds.includes(node.id) && run.map.visitedIds.includes(target.id);
+        const activeEdge =
+          (node.id === run.map.currentNodeId && reachable.has(target.id)) ||
+          (!run.map.currentNodeId && reachable.has(node.id));
+        const cls = travelled ? 'map-edge-done' : activeEdge ? 'map-edge-open' : 'map-edge';
+        edgesSvg += `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" class="${cls}" />`;
+      }
+    }
+  }
+
+  const nodesHtml = run.map.rows
+    .flat()
+    .map((node) => {
+      const pos = nodePos(node);
+      const meta = NODE_META[node.type];
+      const isCurrent = node.id === run.map.currentNodeId;
+      const isVisited = run.map.visitedIds.includes(node.id);
+      const isReachable = reachable.has(node.id);
+      const cls = [
+        'map-node',
+        `map-type-${node.type}`,
+        isCurrent ? 'map-node-current' : '',
+        isVisited ? 'map-node-visited' : '',
+        isReachable ? 'map-node-reachable' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      return `<button class="${cls}" style="left:${pos.x}px;top:${pos.y}px;--node-color:${meta.color}" data-node-id="${node.id}" ${isReachable ? '' : 'disabled'}>
+        <span class="map-node-icon">${meta.icon}</span>
+        <span class="map-node-label">${meta.short}</span>
+        ${isVisited && !isCurrent ? '<span class="map-check">✓</span>' : ''}
+      </button>`;
+    })
+    .join('');
+
+  return `<div class="map-screen">
+    <div class="map-panel">
+      <div class="map-header">
+        <div>
+          <h2 class="panel-title">ASHEN VAULT ROUTE</h2>
+          <p class="panel-sub">Select a pulsing golden room to advance toward the Vault Sovereign.</p>
+        </div>
+        <div class="map-legend">
+          <span class="legend-item">⚔ Battle</span>
+          <span class="legend-item">💀 Elite</span>
+          <span class="legend-item">🔥 Forge</span>
+          <span class="legend-item">💎 Shop</span>
+          <span class="legend-item">👑 Boss</span>
+        </div>
+      </div>
+      <div class="map-canvas" style="width:${width}px;height:${height}px">
+        <svg viewBox="0 0 ${width} ${height}" class="map-edges-svg">${edgesSvg}</svg>
+        ${nodesHtml}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderDraftScreen(run, draft) {
+  const cardsHtml = draft.cards
+    .map((c) => renderCardHtml(c, { clickable: true, effectiveCost: c.cost }))
+    .join('');
+
+  const relicBanner = draft.relic
+    ? `<div class="reward-relic-banner">
+        ${renderRelicSvg(draft.relic.icon, draft.relic.color)}
+        <div>
+          <div class="reward-relic-title">Relic Acquired: ${escapeHtml(draft.relic.name)}</div>
+          <div class="reward-relic-desc">${escapeHtml(draft.relic.desc)}</div>
+        </div>
+      </div>`
+    : '';
+
+  return `<div class="overlay-screen">
+    <div class="reward-panel">
+      <div class="reward-kicker">ENCOUNTER CLEARED</div>
+      <h2 class="panel-title">CHOOSE A CARD FOR YOUR GRIMOIRE</h2>
+      <div class="reward-pills">
+        <span class="reward-pill">+${draft.gold} Gold</span>
+        ${draft.healed > 0 ? `<span class="reward-pill">+${draft.healed} HP (Slag Ingot)</span>` : ''}
+      </div>
+      ${relicBanner}
+      <div class="draft-cards-row">${cardsHtml}</div>
+      <div class="reward-actions">
+        <button class="action-btn secondary-btn" data-action="skip-draft">Skip Card (+10 Gold)</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderForgeScreen(run, forge) {
+  if (forge.mode === 'upgrade') {
+    const upgradable = run.deck.filter((c) => !c.upgraded);
+    const cardsHtml = upgradable
+      .map((c) => renderCardHtml(c, { clickable: true, effectiveCost: c.cost }))
+      .join('');
+    return `<div class="overlay-screen">
+      <div class="reward-panel forge-upgrade-panel">
+        <h2 class="panel-title">SELECT A CARD TO TEMPER (+)</h2>
+        <div class="pile-grid">${cardsHtml || '<p>All cards are already upgraded!</p>'}</div>
+        <div class="reward-actions">
+          <button class="action-btn secondary-btn" data-action="forge-back">Back</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const healAmt = Math.max(10, Math.round(run.maxHp * 0.35));
+  return `<div class="overlay-screen">
+    <div class="reward-panel">
+      <div class="reward-kicker">RELIC FORGE</div>
+      <h2 class="panel-title">TEND THE CLOCKWORK HEARTH</h2>
+      <p class="panel-sub">Restore your Archivist vitality or permanently temper one card in your deck.</p>
+      <div class="forge-choices">
+        <button class="forge-choice-card" data-action="forge-rest">
+          <div class="forge-icon">🔥</div>
+          <div class="forge-title">Rest by the Hearth</div>
+          <div class="forge-desc">Restore +${healAmt} HP (up to ${run.maxHp}).</div>
+        </button>
+        <button class="forge-choice-card" data-action="forge-smith">
+          <div class="forge-icon">⚒</div>
+          <div class="forge-title">Temper a Card</div>
+          <div class="forge-desc">Upgrade any card in your deck to its + form.</div>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderShopScreen(run, shop) {
+  const cardsHtml = shop.cards
+    .map((item) => {
+      const canAfford = run.gold >= item.price && !item.sold;
+      return `<div class="shop-item ${item.sold ? 'shop-sold' : ''} ${canAfford ? '' : 'shop-cant-afford'}" data-shop-card="${item.card.uid}">
+        ${renderCardHtml(item.card, { clickable: canAfford, effectiveCost: item.card.cost, badge: item.sold ? 'SOLD' : `${item.price}g` })}
+      </div>`;
+    })
+    .join('');
+
+  const relicsHtml = shop.relics
+    .map((item) => {
+      const canAfford = run.gold >= item.price && !item.sold;
+      return `<button class="shop-relic-card ${item.sold ? 'shop-sold' : ''}" data-shop-relic="${item.relic.id}" ${canAfford ? '' : 'disabled'}>
+        ${renderRelicSvg(item.relic.icon, item.relic.color)}
+        <div class="shop-relic-info">
+          <div class="shop-relic-name">${escapeHtml(item.relic.name)}</div>
+          <div class="shop-relic-desc">${escapeHtml(item.relic.short)}</div>
+        </div>
+        <div class="shop-price">${item.sold ? 'SOLD' : `${item.price}g`}</div>
+      </button>`;
+    })
+    .join('');
+
+  return `<div class="overlay-screen">
+    <div class="reward-panel shop-panel">
+      <div class="reward-kicker">ARCANE MERCHANT — GOLD: ${run.gold}g</div>
+      <h2 class="panel-title">BRASS & CINDER EMPORIUM</h2>
+      <div class="draft-cards-row">${cardsHtml}</div>
+      <div class="shop-relics-row">${relicsHtml}</div>
+      <div class="reward-actions">
+        <button class="action-btn primary-btn" data-action="leave-shop">Continue Expedition →</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderSummaryScreen(run, victory) {
+  const relicIcons = run.relics
+    .map((id) => {
+      const r = getRelicById(id);
+      return `<div class="summary-relic">${renderRelicSvg(r.icon, r.color)}<span>${escapeHtml(r.name)}</span></div>`;
+    })
+    .join('');
+
+  const deckChips = run.deck
+    .slice(0, 12)
+    .map((c) => `<span class="summary-card-chip chip-${c.type.toLowerCase()}">${escapeHtml(c.name)}</span>`)
+    .join('');
+
+  return `<div class="overlay-screen">
+    <div class="reward-panel summary-panel ${victory ? 'summary-victory' : 'summary-defeat'}">
+      <div class="summary-crest">${victory ? '👑' : '💀'}</div>
+      <div class="reward-kicker">${victory ? 'EXPEDITION COMPLETE' : 'RUN ENDED'}</div>
+      <h2 class="panel-title">${victory ? 'VAULT SOVEREIGN DEFEATED' : 'THE ARCHIVE CLAIMS YOU'}</h2>
+      <p class="panel-sub">${
+        victory
+          ? 'The Clockwork Vault falls silent. Your grimoire is inscribed in the Ashen Archive.'
+          : 'Your brass core shattered in the deep vault, yet another chronicle awaits.'
+      }</p>
+
+      <div class="summary-stats-grid">
+        <div class="summary-stat"><div class="s-val">${run.stats.roomsCleared}/6</div><div class="s-lbl">Rooms Cleared</div></div>
+        <div class="summary-stat"><div class="s-val">${run.stats.turnsTaken}</div><div class="s-lbl">Turns Taken</div></div>
+        <div class="summary-stat"><div class="s-val">${run.stats.cardsPlayed}</div><div class="s-lbl">Cards Played</div></div>
+        <div class="summary-stat"><div class="s-val">${run.stats.damageDealt}</div><div class="s-lbl">Damage Dealt</div></div>
+        <div class="summary-stat"><div class="s-val">${run.deck.length}</div><div class="s-lbl">Final Deck</div></div>
+        <div class="summary-stat"><div class="s-val">${run.gold}g</div><div class="s-lbl">Gold Left</div></div>
+      </div>
+
+      <div class="summary-relics-row">${relicIcons}</div>
+      <div class="summary-deck-strip">${deckChips}${run.deck.length > 12 ? `<span class="summary-card-chip">+${run.deck.length - 12} more</span>` : ''}</div>
+
+      <div class="reward-actions">
+        <button class="action-btn primary-btn" data-action="new-run">Start New Expedition</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderPileModal(modal) {
+  const cardsHtml = modal.cards
+    .map((c) => renderCardHtml(c, { clickable: false, effectiveCost: c.cost }))
+    .join('');
+  return `<div class="modal-backdrop" data-action="close-modal">
+    <div class="modal-card" data-stop-prop="true">
+      <div class="modal-head">
+        <h3>${escapeHtml(modal.title)} (${modal.cards.length})</h3>
+        <button class="hud-btn" data-action="close-modal">✕ Close</button>
+      </div>
+      <div class="pile-grid">${cardsHtml || '<p class="empty-msg">No cards in this pile.</p>'}</div>
+    </div>
+  </div>`;
+}
